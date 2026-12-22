@@ -36,9 +36,11 @@ import dev.bots.weback.core.MatchResult
 import dev.bots.weback.core.ProfileCatalogCodec
 import dev.bots.weback.core.ProfileMatcher
 import dev.bots.weback.device.DeviceSnapshotReader
+import dev.bots.weback.engine.RootRunner
 import dev.bots.weback.managers.ManagerDetector
 import dev.bots.weback.transport.ShizukuGate
 import dev.bots.weback.transport.ShizukuState
+import dev.bots.weback.transport.ShizukuTransport
 import rikka.shizuku.Shizuku
 
 private val DarkScheme = darkColorScheme(
@@ -82,6 +84,8 @@ fun WeBackApp() {
     }
     val managers = remember { ManagerDetector.installed(context) }
     var shizukuState by remember { mutableStateOf(ShizukuGate.state()) }
+    var rootRunning by remember { mutableStateOf(false) }
+    var rootLog by remember { mutableStateOf("") }
 
     DisposableEffect(Unit) {
         val listener = Shizuku.OnRequestPermissionResultListener { _, _ ->
@@ -159,6 +163,31 @@ fun WeBackApp() {
                     }) {
                         Text("Request Shizuku permission")
                     }
+                }
+            }
+            InfoCard("Root") {
+                Button(
+                    enabled = !rootRunning,
+                    onClick = {
+                        if (shizukuState != ShizukuState.GRANTED) {
+                            ShizukuGate.requestPermission()
+                            shizukuState = ShizukuGate.state()
+                        } else {
+                            rootRunning = true
+                            rootLog = "deploying and running 99491..."
+                            Thread {
+                                rootLog = runCatching {
+                                    RootRunner.deployAndRun(context, ShizukuTransport(), "99491")
+                                }.getOrElse { "error: $it" }
+                                rootRunning = false
+                            }.start()
+                        }
+                    },
+                ) {
+                    Text(if (rootRunning) "Running..." else "ROOT (99491)")
+                }
+                if (rootLog.isNotEmpty()) {
+                    Text(rootLog, style = MaterialTheme.typography.bodySmall)
                 }
             }
             InfoCard("Safety") {

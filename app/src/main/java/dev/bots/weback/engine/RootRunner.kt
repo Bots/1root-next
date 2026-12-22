@@ -1,0 +1,25 @@
+package dev.bots.weback.engine
+
+import android.content.Context
+import dev.bots.weback.managers.ManagerDetector
+import dev.bots.weback.transport.ShellTransport
+
+object RootRunner {
+    const val WORK = "/data/local/tmp/weback"
+
+    fun deployAndRun(context: Context, transport: ShellTransport, method: String = "99491"): String {
+        val apk = context.applicationInfo.sourceDir
+        val deploy = transport.exec(
+            "mkdir -p $WORK && unzip -o '$apk' 'assets/*' -d $WORK >/dev/null 2>&1 && echo OK || echo FAIL",
+            60_000,
+        )
+        if (deploy.stdout.trim() != "OK") return "deploy failed: ${deploy.stderr}"
+        val manager = ManagerDetector.installed(context).firstOrNull()?.packageName
+        val env = if (manager != null) "CVE_KSU_MANAGER='$manager' " else ""
+        val result = transport.exec(
+            "${env}CVE_EXPLOIT_MODE='$method' sh $WORK/assets/run.sh",
+            180_000,
+        )
+        return result.stdout + result.stderr
+    }
+}
