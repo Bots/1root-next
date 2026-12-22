@@ -24,6 +24,14 @@ class FrameworkTest {
     }
 
     @Test
+    fun adjacentMethodsShareEngineMode() {
+        assertEquals("98260", MethodRegistry.byId("98260-a55")?.engineMode())
+        assertEquals("run_a55.sh", MethodRegistry.byId("98260-a55")?.runner)
+        assertEquals("99491", MethodRegistry.byId("99491-s25")?.engineMode())
+        assertEquals("98260", MethodRegistry.byId("98260-s25")?.engineMode())
+    }
+
+    @Test
     fun plannerPrefersVerifiedMethod() {
         val plan = TestPlanner.plan(
             profileMethods = listOf("98260", "99491"),

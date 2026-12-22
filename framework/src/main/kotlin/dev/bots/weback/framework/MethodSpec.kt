@@ -9,12 +9,15 @@ data class MethodSpec(
     val cve: String? = null,
     val poc: String? = null,
     val runner: String,
+    val mode: String? = null,
     val requiresProfile: Boolean = true,
     val requiresSyms: Boolean = true,
     val requiresModule: Boolean = false,
     val moduleName: String? = null,
     val notes: String = "",
-)
+) {
+    fun engineMode(): String = mode ?: id
+}
 
 object MethodRegistry {
     val methods: List<MethodSpec> = listOf(
@@ -41,6 +44,45 @@ object MethodRegistry {
             requiresModule = true,
             moduleName = "99491_ksu_module.bin",
             notes = "Wacom HID path. Preferred when a profile lists it.",
+        ),
+        MethodSpec(
+            id = "98260-a55",
+            label = "POSIX CPU timer UAF (A55/A56 Defex)",
+            cve = "CVE-2026-98260",
+            poc = "poc_98260_a55",
+            runner = "run_a55.sh",
+            mode = "98260",
+            requiresProfile = true,
+            requiresSyms = true,
+            requiresModule = true,
+            moduleName = "ksu-ko",
+            notes = "A55/A56 Defex-aware uid0 path. Use on A55/A56 profiles.",
+        ),
+        MethodSpec(
+            id = "99491-s25",
+            label = "Wacom HID UAF (S25/S24/S23)",
+            cve = "CVE-2026-99491",
+            poc = "poc_99491_s25",
+            runner = "run.sh",
+            mode = "99491",
+            requiresProfile = true,
+            requiresSyms = true,
+            requiresModule = true,
+            moduleName = "99491_ksu_module.bin",
+            notes = "Wacom HID path for S25/S24/S23 family profiles.",
+        ),
+        MethodSpec(
+            id = "98260-s25",
+            label = "POSIX CPU timer UAF (S25/S24)",
+            cve = "CVE-2026-98260",
+            poc = "poc_98260_s25",
+            runner = "run.sh",
+            mode = "98260",
+            requiresProfile = true,
+            requiresSyms = true,
+            requiresModule = true,
+            moduleName = "ksu-ko",
+            notes = "Generic POSIX timer path for S25/S24 family profiles.",
         ),
     )
 
