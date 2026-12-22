@@ -22,7 +22,7 @@ Repo: `/home/bots/Work/weback`, remote `https://github.com/Bots/weback.git`, def
 - Profile match is exact `uname -r`; shared releases (e.g. `6.1.162-android14-11` for SM-A556E / SM-S926B) tie-break on `ro.product.model` / `ro.product.device`.
 - Both exploit paths need a shell uid 2000 process (Shizuku on an unrooted device) and an installed KernelSU/OneSU manager.
 - KernelSU module SHA-256 must be pinned and verified before load (the 98260 path currently does not; fix it).
-- Status: phase 0 scaffold on branch feat/phase0-gradle-core (Gradle 9.7.1 / AGP 9.3.2 / Kotlin 2.4.10, core catalog+protocol+run policy with JVM tests, minimal Compose Material3 app); core tests pass and debug APK runs on emulator AVD weback-test. Catalog, transport, engines, port tooling pending.
+- Status: phase 1 catalog on branch feat/catalog (stacked on phase 0): assets/profiles.json has 43 profiles (98260=43, 99491=39, verified=16), 71 deduped syms files with manifest.json, generator tools/catalog/gen_catalog.py; core tests pass and debug APK shows [OK] 43 profiles on emulator AVD weback-test. Transport, engines, port tooling pending.
 
 ## References
 
