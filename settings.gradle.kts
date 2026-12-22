@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "weback"
-include(":app", ":core")
+include(":app", ":core", ":framework")

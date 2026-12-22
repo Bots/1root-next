@@ -48,6 +48,7 @@ import dev.bots.weback.data.Ledger
 import dev.bots.weback.device.DeviceSnapshot
 import dev.bots.weback.device.DeviceSnapshotReader
 import dev.bots.weback.engine.RootRunner
+import dev.bots.weback.framework.OutcomeClassifier
 import dev.bots.weback.managers.InstalledManager
 import dev.bots.weback.managers.ManagerDetector
 import dev.bots.weback.transport.ShizukuGate
@@ -193,7 +194,7 @@ fun WeBackApp() {
                                         RootRunner.deployAndRun(context, ShizukuTransport(), rootMethod)
                                     }.getOrElse { "error: $it" }
                                     rootLog = log
-                                    val outcome = outcomeOf(log)
+                                    val outcome = OutcomeClassifier.classify(log).id
                                     if (outcome != "unknown") {
                                         ledger.record(
                                             LedgerEntry(
@@ -205,9 +206,7 @@ fun WeBackApp() {
                                                 outcome = outcome,
                                                 verified = false,
                                                 timestamp = System.currentTimeMillis(),
-                                                note = log.lineSequence()
-                                                    .firstOrNull { it.startsWith("FAIL=") }
-                                                    ?.removePrefix("FAIL="),
+                                                note = OutcomeClassifier.failureReason(log),
                                             )
                                         )
                                         ledgerEntries = ledger.load()
@@ -255,7 +254,7 @@ private fun HeroCard(
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("WeBack", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
                     Text(
-                        "temporary root for Samsung Galaxy",
+                        "root access framework for Android devices",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -634,13 +633,6 @@ private fun outcomeColor(outcome: String): Color = when (outcome) {
     "parked" -> Amber
     "failed" -> Red
     else -> Sky
-}
-
-private fun outcomeOf(log: String): String = when {
-    log.contains("ROOT DONE") -> "rooted"
-    log.contains("PARKED=1") -> "parked"
-    log.contains("FAIL=") -> "failed"
-    else -> "unknown"
 }
 
 private fun shareLedger(context: Context, entries: List<LedgerEntry>) {
