@@ -1,0 +1,28 @@
+{
+  "methods": [
+    {
+      "id": "98260",
+      "label": "POSIX CPU timer UAF",
+      "cve": "CVE-2026-98260",
+      "poc": "poc_98260",
+      "runner": "run.sh",
+      "requiresProfile": true,
+      "requiresSyms": true,
+      "requiresModule": true,
+      "moduleName": "ksu-ko",
+      "notes": "Generic kernel path. More likely to park a zombie or panic."
+    },
+    {
+      "id": "99491",
+      "label": "Wacom HID UAF",
+      "cve": "CVE-2026-99491",
+      "poc": "poc_99491",
+      "runner": "run.sh",
+      "requiresProfile": true,
+      "requiresSyms": true,
+      "requiresModule": true,
+      "moduleName": "99491_ksu_module.bin",
+      "notes": "Wacom HID path. Preferred when a profile lists it."
+    }
+  ]
+}

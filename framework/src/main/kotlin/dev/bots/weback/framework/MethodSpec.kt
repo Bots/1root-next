@@ -35,7 +35,7 @@ object MethodRegistry {
             label = "Wacom HID UAF",
             cve = "CVE-2026-99491",
             poc = "poc_99491",
-            runner = "run_99491.sh",
+            runner = "run.sh",
             requiresProfile = true,
             requiresSyms = true,
             requiresModule = true,
@@ -44,9 +44,11 @@ object MethodRegistry {
         ),
     )
 
-    fun byId(id: String): MethodSpec? = methods.firstOrNull { it.id == id }
+    val catalog: MethodCatalog = MethodCatalog(methods)
 
-    fun ids(): List<String> = methods.map { it.id }
+    fun byId(id: String): MethodSpec? = catalog.byId(id)
+
+    fun ids(): List<String> = catalog.ids()
 
     fun register(spec: MethodSpec): List<MethodSpec> = methods + spec
 }
