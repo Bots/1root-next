@@ -108,6 +108,11 @@ fun WeBackTheme(content: @Composable () -> Unit) {
 
 @Composable
 fun WeBackApp() {
+    var showSplash by remember { mutableStateOf(true) }
+    if (showSplash) {
+        SplashScreen(onContinue = { showSplash = false })
+        return
+    }
     val context = LocalContext.current
     val device = remember { DeviceSnapshotReader.read() }
     var catalog by remember { mutableStateOf(loadBundledProfiles(context)) }
@@ -382,6 +387,45 @@ fun WeBackApp() {
                         }
                     },
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SplashScreen(onContinue: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(listOf(Color(0xFF0B1622), Color(0xFF070B10)))
+            )
+            .padding(28.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            Text("WeBack", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+            Text(
+                "by botsOne",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text("Why I built this", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(
+                "Rooting felt dead. AI made the research loop fast again. I think rooting can make a comeback, so I built WeBack as a framework for multiple devices, exploits, CVEs, and PoCs. One clear button, readable logs, and a test ledger that only claims what is verified.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Button(
+                onClick = onContinue,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                shape = RoundedCornerShape(16.dp),
+            ) {
+                Text("Continue", fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         }
     }
