@@ -1,10 +1,10 @@
 # WeBack (weback) Plan
 
-Status: phase 2 transport merged; phase 3 orchestration in progress. Reference app: S26 (`jonrazta89/1Root-S26` tag `v2.2`)
+Status: phase 2 transport merged; phase 3 orchestration in progress. Original app: S26 (`jonrazta89/1Root-S26` tag `v2.2`)
 (`com.one.root`, versionName 2.2, versionCode 38). This document is the durable plan for
 rebuilding that app "same capability, but better".
 
-## 1. What the S26 reference app does
+## 1. What the original app does
 
 ### 1.1 Exploit A: CVE-2026-98260 (posix CPU timer UAF after failed execve)
 
@@ -16,7 +16,7 @@ cleanup_timerqueue() -> timerqueue_del() -> rb_erase()` erases a stale node livi
 freed slab page. Reclaiming that page with attacker data turns the erase into a controlled
 write (fake rb-node: parent = node address, left = target).
 
-Engines in the S26 reference tree:
+Engines in the original tree:
 
 - `src/exp.c`: fake-cred variant. Calibrates the linear-map base from kmem trace events,
   spawns a CLONE_VM helper, leaks its `task_struct`, triggers the exec/de_thread/SIGKILL
@@ -53,7 +53,7 @@ input events then makes the input core write into fake `input_dev` fields (`evbi
 `swbit`, `swstate`, `num`, `max`, `vals` at fixed offsets), which yields a controlled
 32-bit write (zero or fixed word) to an arbitrary address.
 
-Engine in the S26 reference tree:
+Engine in the original tree:
 
 - `poc/99491/src/exp.c` (2426 lines): spray setup (AF_UNIX socket pairs), slide leak from
   the `input_allocate_device` kmalloc record (bytes_req 1592), `kcmp(KCMP_VM)` hold
@@ -162,9 +162,9 @@ Engine in the S26 reference tree:
 - G8 UX: Material3, clear step progress, searchable profile picker with badges and
   mismatch warnings, live log with copy/share, run history, i18n, dark/light, accessible.
 
-### 2.1 Why this is better than the S26 reference (comparison)
+### 2.1 Why this is better than the original (comparison)
 
-| Area | S26 reference v2.2 | WeBack |
+| Area | original v2.2 | WeBack |
 |---|---|---|
 | App shape | 93 KB MainActivity + singleton controller, no ViewModel | layered packages, ViewModel + immutable state, pure `:core` module |
 | Orchestration | two divergent endgames (shell scripts vs C), duplicated matching | one engine contract, one shared KernelSU endgame, one catalog |
@@ -204,7 +204,7 @@ weback/
 Key contracts:
 
 - Profile catalog: `assets/profiles.json` is the single source of truth, generated from the
-  S26 reference `.profile` files + `ko-syms` metadata. Fields: `id`, `models`, `release`
+  original `.profile` files + `ko-syms` metadata. Fields: `id`, `models`, `release`
   (`uname -r`), `android`, `oneui`, `beta`, `verified`, `methods` (`98260`, `99491`),
   `syms`, `module`. Kotlin and shell both read the same data; the giant `case` in
   `run_99491.sh` and `detectAutoProfile` are deleted.
@@ -247,15 +247,15 @@ test. Paths are exact.
 
 ### Phase 1: profile catalog + matcher (pure Kotlin, fast tests)
 
-- T1.1 `tools/catalog/gen_catalog.py`: read S26 reference `99491-profiles/*.profile`,
+- T1.1 `tools/catalog/gen_catalog.py`: read original `99491-profiles/*.profile`,
   `app/assets/ko-syms-*.txt`, `src/kernel_profile.h` entries; emit `assets/profiles.json`.
-  Test: `pytest tools/catalog/test_gen_catalog.py`; assert every S26 reference profile is
+  Test: `pytest tools/catalog/test_gen_catalog.py`; assert every original profile is
   represented and no duplicates.
 - T1.2 `core/src/main/kotlin/.../ProfileCatalog.kt` + `ProfileMatcher.kt`: parse JSON,
   match by `uname -r`, model tie-break, reason codes.
   Test: `./gradlew :core:test` (fixtures: S948U, S926B/A556E shared release, unknown).
 - T1.3 Replace Kotlin `detectAutoProfile` and shell `pick_profile` with catalog lookup;
-  delete the 40-line `case` fallback. Test: matcher returns the same profile the S26 reference
+  delete the 40-line `case` fallback. Test: matcher returns the same profile the original
   case would for every fixture.
 
 ### Phase 2: transport + deploy manifest
@@ -291,7 +291,7 @@ test. Paths are exact.
 ### Phase 4: UI (Compose Material3)
 
 - T4.1 Theme (dark/light, AMOLED-friendly), typography, strings (en; optional zh/ru/vi
-  from the S26 reference), `MainActivity` + `WeBackApp` + ViewModel wiring.
+  from the original), `MainActivity` + `WeBackApp` + ViewModel wiring.
 - T4.2 RootScreen: device/profile header (kernel, model, build, Android, OneUI, boot_id),
   Shizuku card, manager card, profile card (auto match + picker), method selector,
   deploy/run/clean buttons with progress, outcome banner.
@@ -304,13 +304,13 @@ test. Paths are exact.
 
 ### Phase 5: native/assets consolidation
 
-- T5.1 Keep the S26 reference C engines initially (98260 + 99491) behind one CLI contract;
+- T5.1 Keep the original C engines initially (98260 + 99491) behind one CLI contract;
   build both from source locally/CI with NDK r28c; track or build the 8 `ksu-ko` modules
   from pinned OneSU source (RKP far-jump patch), pin SHA-256 in the manifest.
   Test: `native/build.sh` + `sha256sum` check; host `ko_patch` tests against a fixture ELF.
 - T5.2 Unify the endgame: one shared module for KernelSU patch + load + GRANT_ROOT + ksud
   install + feature policy, replacing `run.sh`/`root_stage.sh` + `endgame_s26u.c`
-  duplication. Test: `pytest` for the su-request policy (port of the S26 reference test) + host
+  duplication. Test: `pytest` for the su-request policy (port of the original test) + host
   ELF tests.
 - T5.3 R8 minify + `shrinkResources` (release), strip native binaries, size budget
   (<10 MB APK), APK content assertions in CI. Test: `./gradlew :app:assembleRelease` +
@@ -347,19 +347,19 @@ test. Paths are exact.
   staging and protocol, not the kernel exploit. The SM-S948U is available per the user;
   its exact build/Android/OneUI still needs to be recorded for the verified profile.
 - Full clean-room rewrite (user decision): app, engines, and port tooling are rewritten.
-  Keep the S26 reference binaries as an oracle during bring-up and verify each
+  Keep the original binaries as an oracle during bring-up and verify each
   rewritten engine on the SM-S948U before setting `verified`.
 - Shizuku cannot be removed for an unrooted uid 2000 shell; it can only be isolated behind
   a transport interface with an optional local fallback.
 - KernelSU modules are GPL-3.0; bundling them requires source availability/notices. The
-  S26 reference `THIRD_PARTY_NOTICES.md` admits some provenance is unknown; this rewrite should
+  original `THIRD_PARTY_NOTICES.md` admits some provenance is unknown; this rewrite should
   pin and document exact sources.
 - Toolchain: SDK 37 + build-tools 37.0.0 + NDK r28c are not installed on this machine
   (only android-34/build-tools 34.0.0, JDK 17 at ~/opt/jdk17, Gradle 8.9 at ~/opt); needs
   downloads (~1-2 GB) and 51 GB free disk.
 - CI: `Bots` GitHub Actions is billing-locked; Forgejo runner exists for botsmith only.
   Local build script is the reliable gate; CI can be added later.
-- The S26 reference `tools/port` is missing from v2.2 even though docs describe it; port automation
+- The original `tools/port` is missing from v2.2 even though docs describe it; port automation
   must be rebuilt from `docs/port-automation.md` + `scripts/adapt.py`.
 - `deps.lock` (user-supplied Shizuku jars) contradicts Maven resolution; pick one (Maven
   is simpler; keep deps.lock only for binary assets).
@@ -368,7 +368,7 @@ test. Paths are exact.
 
 ### Decisions so far (user answers)
 
-1. Scope: full clean-room rewrite of app, native engines, and port tooling (S26 reference
+1. Scope: full clean-room rewrite of app, native engines, and port tooling (original
    binaries kept only as an oracle during bring-up).
 2. Test device: SM-S948U is available for on-device verification (build/Android/OneUI to
    be recorded).
@@ -390,7 +390,7 @@ Our posture:
   own or have permission to test; disclaimer and no-warranty kept in README/docs.
 - Not "unlawful or promotes unlawful activities": user-owned devices, research/testing
   framing, no unauthorized access instructions.
-- IP: our code MIT with the S26 reference copyright/credits kept; KernelSU modules GPL-3.0 with pinned
+- IP: our code MIT with the original copyright/credits kept; KernelSU modules GPL-3.0 with pinned
   source links, hashes, build instructions and `THIRD_PARTY_NOTICES.md`; no proprietary
   firmware images committed (port tooling takes a user-supplied `boot.img`); Samsung/Google
   trademarks disclaimed, no affiliation.
