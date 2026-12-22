@@ -30,6 +30,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,13 +46,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.bots.weback.core.LedgerEntry
 import dev.bots.weback.core.MatchResult
+import dev.bots.weback.core.ProfileCatalog
 import dev.bots.weback.core.ProfileCatalogCodec
 import dev.bots.weback.core.ProfileMatcher
 import dev.bots.weback.data.Ledger
+import dev.bots.weback.data.RemoteData
 import dev.bots.weback.device.DeviceSnapshot
 import dev.bots.weback.device.DeviceSnapshotReader
 import dev.bots.weback.engine.RootRunner
 import dev.bots.weback.framework.DeviceTarget
+import dev.bots.weback.framework.GitHubSource
 import dev.bots.weback.framework.MethodCatalog
 import dev.bots.weback.framework.MethodCatalogCodec
 import dev.bots.weback.framework.MethodRegistry
@@ -104,11 +108,23 @@ fun WeBackTheme(content: @Composable () -> Unit) {
 fun WeBackApp() {
     val context = LocalContext.current
     val device = remember { DeviceSnapshotReader.read() }
-    val catalog = remember {
-        runCatching {
-            context.assets.open("profiles.json").bufferedReader().use { it.readText() }
-                .let(ProfileCatalogCodec::decode)
-        }.getOrNull()
+    var catalog by remember { mutableStateOf(loadBundledProfiles(context)) }
+    var methodCatalog by remember { mutableStateOf(loadBundledMethods(context)) }
+    var dataSource by remember { mutableStateOf("bundled") }
+    LaunchedEffect(Unit) {
+        Thread {
+            val remoteMethods = RemoteData.fetch(GitHubSource.rawUrl("methods.json"))
+                ?.let(MethodCatalogCodec::decode)
+            val remoteProfiles = RemoteData.fetch(GitHubSource.rawUrl("profiles.json"))
+                ?.let(ProfileCatalogCodec::decode)
+            if (remoteMethods != null) {
+                methodCatalog = remoteMethods
+                dataSource = "github:${GitHubSource.DEFAULT_REPO}"
+            }
+            if (remoteProfiles != null) {
+                catalog = remoteProfiles
+            }
+        }.start()
     }
     val match = remember(catalog, device) {
         catalog?.let {
@@ -119,12 +135,6 @@ fun WeBackApp() {
                 device.kernelVersion,
             )
         }
-    }
-    val methodCatalog = remember {
-        runCatching {
-            context.assets.open("methods.json").bufferedReader().use { it.readText() }
-                .let(MethodCatalogCodec::decode)
-        }.getOrNull() ?: MethodRegistry.catalog
     }
     val plannedMethods = remember(match, methodCatalog) {
         when (match) {
@@ -177,6 +187,20 @@ fun WeBackApp() {
         shizukuState == ShizukuState.GRANTED &&
         methodSpec?.verified == true &&
         preflightClear
+    val nextStep = when {
+        !liabilityAccepted -> "Accept the novel tester notice to continue."
+        rootRunning -> "Running. Wait for the log to finish."
+        shizukuState == ShizukuState.NOT_RUNNING ->
+            "Start Shizuku, then tap Request Shizuku permission."
+        shizukuState == ShizukuState.NOT_GRANTED ->
+            "Tap Request Shizuku permission and allow it."
+        managers.isEmpty() -> "Install KernelSU or OneSU manager first."
+        profileId == null -> "No exact profile match. Do not run until a profile matches."
+        methodSpec?.verified != true -> "Select a method with public evidence."
+        rootOutcome == TestOutcome.PARKED -> "PARKED=1. Reboot the phone before another run."
+        rootOutcome == TestOutcome.ROOTED -> "Root done. Verify with su -c id and share the log."
+        else -> "Tap ROOT NOW and wait for the log."
+    }
 
     DisposableEffect(Unit) {
         val listener = Shizuku.OnRequestPermissionResultListener { _, _ ->
@@ -209,7 +233,10 @@ fun WeBackApp() {
                     model = device.model,
                     profileId = profileId,
                     method = selectedMethod,
+                    dataSource = dataSource,
                 )
+                NextStepCard(nextStep)
+                QuickStartCard()
                 WorkflowCard(
                     device = device,
                     profileId = profileId,
@@ -334,6 +361,7 @@ private fun HeroCard(
     model: String,
     profileId: String?,
     method: String,
+    dataSource: String,
 ) {
     Box(
         modifier = Modifier
@@ -375,7 +403,49 @@ private fun HeroCard(
                 fontFamily = FontFamily.Monospace,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Text(
+                "data $dataSource",
+                style = MaterialTheme.typography.labelSmall,
+                fontFamily = FontFamily.Monospace,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
+    }
+}
+
+@Composable
+private fun NextStepCard(next: String) {
+    SectionCard(
+        "Next step",
+        subtitle = "Do this now",
+        badge = "GUIDE",
+        badgeColor = Mint,
+    ) {
+        Text(
+            next,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}
+
+@Composable
+private fun QuickStartCard() {
+    SectionCard(
+        "Quick start",
+        subtitle = "New here? Do these in order",
+        badge = "NOOB GUIDE",
+        badgeColor = Sky,
+    ) {
+        Text(
+            "1. Start Shizuku and grant WeBack permission.\n" +
+                "2. Install KernelSU or OneSU manager.\n" +
+                "3. Accept the novel tester notice.\n" +
+                "4. Tap ROOT NOW or TEST ROOT NOW.\n" +
+                "5. If PARKED=1, reboot before trying again.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -579,6 +649,20 @@ private fun EnvironmentCard(
             "KERNELSU MANAGER",
             managers.joinToString(", ") { "${it.label} ${it.version}" }.ifEmpty { "not installed" },
         )
+        if (managers.isEmpty()) {
+            Text(
+                "Install KernelSU or OneSU manager first.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Amber,
+            )
+        }
+        if (shizukuState == ShizukuState.NOT_RUNNING) {
+            Text(
+                "Start Shizuku first, then request permission here.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Amber,
+            )
+        }
         if (shizukuState == ShizukuState.NOT_GRANTED) {
             Button(
                 onClick = onRequestPermission,
@@ -653,8 +737,8 @@ private fun RootCard(
         ) {
             Text(
                 if (running) "Running..."
-                else if (verified) "ROOT ($method)"
-                else "TEST ROOT ($method)",
+                else if (verified) "ROOT NOW"
+                else "TEST ROOT NOW",
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
             )
@@ -932,3 +1016,13 @@ private fun shareLedger(context: Context, entries: List<LedgerEntry>) {
     }
     context.startActivity(Intent.createChooser(intent, "Share ledger"))
 }
+
+private fun loadBundledProfiles(context: Context): ProfileCatalog? = runCatching {
+    context.assets.open("profiles.json").bufferedReader().use { it.readText() }
+        .let(ProfileCatalogCodec::decode)
+}.getOrNull()
+
+private fun loadBundledMethods(context: Context): MethodCatalog = runCatching {
+    context.assets.open("methods.json").bufferedReader().use { it.readText() }
+        .let(MethodCatalogCodec::decode)
+}.getOrNull() ?: MethodRegistry.catalog
