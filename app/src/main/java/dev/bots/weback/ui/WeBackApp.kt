@@ -3,6 +3,7 @@ package dev.bots.weback.ui
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,12 +21,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -47,8 +45,10 @@ import dev.bots.weback.core.MatchResult
 import dev.bots.weback.core.ProfileCatalogCodec
 import dev.bots.weback.core.ProfileMatcher
 import dev.bots.weback.data.Ledger
+import dev.bots.weback.device.DeviceSnapshot
 import dev.bots.weback.device.DeviceSnapshotReader
 import dev.bots.weback.engine.RootRunner
+import dev.bots.weback.managers.InstalledManager
 import dev.bots.weback.managers.ManagerDetector
 import dev.bots.weback.transport.ShizukuGate
 import dev.bots.weback.transport.ShizukuState
@@ -58,12 +58,12 @@ import rikka.shizuku.Shizuku
 private val DarkScheme = darkColorScheme(
     primary = Color(0xFF7CFFB2),
     onPrimary = Color(0xFF04130A),
-    background = Color(0xFF0A0E12),
-    surface = Color(0xFF111821),
-    surfaceVariant = Color(0xFF1A2430),
-    onSurface = Color(0xFFE8F1F8),
-    onSurfaceVariant = Color(0xFF9FB3C8),
-    error = Color(0xFFFF6B6B),
+    background = Color(0xFF070B10),
+    surface = Color(0xFF10161F),
+    surfaceVariant = Color(0xFF172230),
+    onSurface = Color(0xFFEAF2F8),
+    onSurfaceVariant = Color(0xFF8FA3B8),
+    error = Color(0xFFFF7A7A),
 )
 
 private val LightScheme = lightColorScheme(
@@ -76,6 +76,11 @@ private val LightScheme = lightColorScheme(
     onSurfaceVariant = Color(0xFF4B5F55),
 )
 
+private val Amber = Color(0xFFF5B74A)
+private val Mint = Color(0xFF7CFFB2)
+private val Sky = Color(0xFF8AB4F8)
+private val Red = Color(0xFFFF7A7A)
+
 @Composable
 fun WeBackTheme(content: @Composable () -> Unit) {
     MaterialTheme(
@@ -84,7 +89,6 @@ fun WeBackTheme(content: @Composable () -> Unit) {
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WeBackApp() {
     val context = LocalContext.current
@@ -130,32 +134,13 @@ fun WeBackApp() {
         onDispose { Shizuku.removeRequestPermissionResultListener(listener) }
     }
 
-    Scaffold(
-        containerColor = Color.Transparent,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text("WeBack", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            if (verifiedHere) "verified on this device" else "test ledger for other devices",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                ),
-            )
-        },
-    ) { padding ->
+    Scaffold(containerColor = Color(0xFF070B10)) { padding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color(0xFF0A0E12), Color(0xFF0D1620))
+                        listOf(Color(0xFF070B10), Color(0xFF0B1622))
                     )
                 )
                 .padding(padding)
@@ -164,8 +149,8 @@ fun WeBackApp() {
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 18.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 HeroCard(
                     verified = verifiedHere,
@@ -173,171 +158,73 @@ fun WeBackApp() {
                     profileId = profileId,
                     method = rootMethod,
                 )
-                SectionCard("Device") {
-                    KeyValue("Model", device.model)
-                    KeyValue("Android", "${device.android} (SDK ${device.sdk})")
-                    KeyValue("Kernel", device.kernelRelease, mono = true)
-                }
-                SectionCard("Profile") {
-                    when (match) {
-                        null -> KeyValue("Catalog", "asset missing")
-                        is MatchResult.Match -> {
-                            KeyValue("Profile", match.profile.id, mono = true)
-                            KeyValue("Family", match.profile.family ?: "?")
-                            KeyValue("Methods", match.profile.methods.joinToString(", "))
-                            KeyValue(
-                                "Reference verified",
-                                match.profile.verifiedMethods.joinToString(", ").ifEmpty { "none" },
-                            )
-                            KeyValue(
-                                "Status",
-                                if (verifiedHere) "Verified on this device" else "Untested on this device",
-                            )
-                            match.profile.note?.let { KeyValue("Note", it) }
-                        }
-                        is MatchResult.Ambiguous -> KeyValue(
-                            "Profile",
-                            "ambiguous (${match.candidates.size} candidates)",
-                        )
-                        is MatchResult.NoMatch -> KeyValue("Profile", match.reason)
-                    }
-                }
-                SectionCard("Environment") {
-                    KeyValue(
-                        "Shizuku",
-                        when (shizukuState) {
-                            ShizukuState.NOT_RUNNING -> "not running"
-                            ShizukuState.NOT_GRANTED -> "permission not granted"
-                            ShizukuState.GRANTED -> "granted"
-                        },
-                    )
-                    KeyValue(
-                        "KernelSU manager",
-                        managers.joinToString(", ") { "${it.label} ${it.version}" }.ifEmpty { "not installed" },
-                    )
-                    if (shizukuState == ShizukuState.NOT_GRANTED) {
-                        Spacer(Modifier.height(2.dp))
-                        Button(
-                            onClick = {
+                DeviceCard(device)
+                ProfileCard(match, verifiedHere)
+                EnvironmentCard(
+                    shizukuState = shizukuState,
+                    managers = managers,
+                    onRequestPermission = {
+                        ShizukuGate.requestPermission()
+                        shizukuState = ShizukuGate.state()
+                    },
+                )
+                RootCard(
+                    verified = verifiedHere,
+                    method = rootMethod,
+                    running = rootRunning,
+                    log = rootLog,
+                    onRoot = {
+                        val state = ShizukuGate.state()
+                        shizukuState = state
+                        when (state) {
+                            ShizukuState.NOT_RUNNING -> {
+                                rootLog = "Shizuku is not running. Start Shizuku first, then tap ROOT again."
+                            }
+                            ShizukuState.NOT_GRANTED -> {
                                 ShizukuGate.requestPermission()
                                 shizukuState = ShizukuGate.state()
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                        ) {
-                            Text("Request Shizuku permission")
-                        }
-                    }
-                }
-                SectionCard("Root") {
-                    KeyValue("Method", rootMethod, mono = true)
-                    Text(
-                        if (verifiedHere) "Verified method on this device."
-                        else "Experimental on this device. Run and record the outcome in the ledger.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Button(
-                        enabled = !rootRunning,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(56.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (verifiedHere) MaterialTheme.colorScheme.primary
-                            else Color(0xFFF5B74A),
-                            contentColor = Color(0xFF04130A),
-                        ),
-                        onClick = {
-                            val state = ShizukuGate.state()
-                            shizukuState = state
-                            when (state) {
-                                ShizukuState.NOT_RUNNING -> {
-                                    rootLog = "Shizuku is not running. Start Shizuku first, then tap ROOT again."
-                                }
-                                ShizukuState.NOT_GRANTED -> {
-                                    ShizukuGate.requestPermission()
-                                    shizukuState = ShizukuGate.state()
-                                    rootLog = "Shizuku permission requested. Grant it, then tap ROOT again."
-                                }
-                                ShizukuState.GRANTED -> {
-                                    rootRunning = true
-                                    rootLog = "deploying and running $rootMethod..."
-                                    Thread {
-                                        val log = runCatching {
-                                            RootRunner.deployAndRun(context, ShizukuTransport(), rootMethod)
-                                        }.getOrElse { "error: $it" }
-                                        rootLog = log
-                                        val outcome = outcomeOf(log)
-                                        if (outcome != "unknown") {
-                                            ledger.record(
-                                                LedgerEntry(
-                                                    model = device.model,
-                                                    device = device.device,
-                                                    kernelRelease = device.kernelRelease,
-                                                    profileId = profileId,
-                                                    method = rootMethod,
-                                                    outcome = outcome,
-                                                    verified = false,
-                                                    timestamp = System.currentTimeMillis(),
-                                                    note = log.lineSequence()
-                                                        .firstOrNull { it.startsWith("FAIL=") }
-                                                        ?.removePrefix("FAIL="),
-                                                )
-                                            )
-                                            ledgerEntries = ledger.load()
-                                        }
-                                        rootRunning = false
-                                    }.start()
-                                }
+                                rootLog = "Shizuku permission requested. Grant it, then tap ROOT again."
                             }
-                        },
-                    ) {
-                        Text(
-                            if (rootRunning) "Running..."
-                            else if (verifiedHere) "ROOT ($rootMethod)"
-                            else "TEST ROOT ($rootMethod)",
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                    if (rootLog.isNotEmpty()) {
-                        Text(
-                            rootLog,
-                            style = MaterialTheme.typography.bodySmall,
-                            fontFamily = FontFamily.Monospace,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(Color(0xFF0B1118), RoundedCornerShape(12.dp))
-                                .padding(12.dp),
-                        )
-                    }
-                }
-                SectionCard("Ledger") {
-                    Text(
-                        if (verifiedHere) "This device is verified in the ledger."
-                        else "This device is not verified yet. Run ROOT and record the result.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    ledgerEntries.forEach { entry ->
-                        LedgerRow(entry)
-                    }
-                    Spacer(Modifier.height(2.dp))
-                    Button(
-                        onClick = { shareLedger(context, ledgerEntries) },
-                        shape = RoundedCornerShape(12.dp),
-                    ) {
-                        Text("Share ledger")
-                    }
-                }
-                Text(
-                    "Dual-use research tool. Run only on devices you own or have permission " +
-                        "to test. One victim per boot; PARKED=1 means reboot before another " +
-                        "attempt. Root is not persistent across reboot.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            ShizukuState.GRANTED -> {
+                                rootRunning = true
+                                rootLog = "deploying and running $rootMethod..."
+                                Thread {
+                                    val log = runCatching {
+                                        RootRunner.deployAndRun(context, ShizukuTransport(), rootMethod)
+                                    }.getOrElse { "error: $it" }
+                                    rootLog = log
+                                    val outcome = outcomeOf(log)
+                                    if (outcome != "unknown") {
+                                        ledger.record(
+                                            LedgerEntry(
+                                                model = device.model,
+                                                device = device.device,
+                                                kernelRelease = device.kernelRelease,
+                                                profileId = profileId,
+                                                method = rootMethod,
+                                                outcome = outcome,
+                                                verified = false,
+                                                timestamp = System.currentTimeMillis(),
+                                                note = log.lineSequence()
+                                                    .firstOrNull { it.startsWith("FAIL=") }
+                                                    ?.removePrefix("FAIL="),
+                                            )
+                                        )
+                                        ledgerEntries = ledger.load()
+                                    }
+                                    rootRunning = false
+                                }.start()
+                            }
+                        }
+                    },
                 )
-                Spacer(Modifier.height(12.dp))
+                LedgerCard(
+                    entries = ledgerEntries,
+                    verifiedHere = verifiedHere,
+                    onShare = { shareLedger(context, ledgerEntries) },
+                )
+                SafetyCard()
+                Spacer(Modifier.height(10.dp))
             }
         }
     }
@@ -350,22 +237,23 @@ private fun HeroCard(
     profileId: String?,
     method: String,
 ) {
-    Card(
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF111821)),
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                Brush.linearGradient(listOf(Color(0xFF17242F), Color(0xFF0D1A24))),
+                RoundedCornerShape(28.dp),
+            )
+            .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(28.dp))
+            .padding(22.dp),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("WeBack", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Text("WeBack", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
                     Text(
                         "temporary root for Samsung Galaxy",
                         style = MaterialTheme.typography.labelMedium,
@@ -374,11 +262,17 @@ private fun HeroCard(
                 }
                 StatusPill(
                     if (verified) "VERIFIED" else "UNTESTED",
-                    if (verified) Color(0xFF7CFFB2) else Color(0xFFF5B74A),
+                    if (verified) Mint else Amber,
                 )
             }
             Text(
-                "$model  ${profileId ?: "no profile"}  method $method",
+                "$model  ${profileId ?: "no profile"}",
+                style = MaterialTheme.typography.bodyMedium,
+                fontFamily = FontFamily.Monospace,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                "method $method",
                 style = MaterialTheme.typography.bodySmall,
                 fontFamily = FontFamily.Monospace,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -388,8 +282,255 @@ private fun HeroCard(
 }
 
 @Composable
-private fun SectionCard(title: String, content: @Composable () -> Unit) {
+private fun DeviceCard(device: DeviceSnapshot) {
+    SectionCard("Device", subtitle = "Current Android build") {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatTile("MODEL", device.model, Modifier.weight(1f))
+            StatTile("DEVICE", device.device, Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatTile("ANDROID", device.android, Modifier.weight(1f))
+            StatTile("SDK", device.sdk.toString(), Modifier.weight(1f))
+        }
+        InfoLine("KERNEL RELEASE", device.kernelRelease, mono = true)
+        InfoLine("KERNEL VERSION", device.kernelVersion ?: "unknown", mono = true)
+        InfoLine("FINGERPRINT", device.fingerprint, mono = true)
+    }
+}
+
+@Composable
+private fun ProfileCard(match: MatchResult?, verifiedHere: Boolean) {
+    SectionCard(
+        "Profile",
+        subtitle = "Matched against bundled catalog",
+        badge = if (verifiedHere) "VERIFIED HERE" else "UNTESTED HERE",
+        badgeColor = if (verifiedHere) Mint else Amber,
+    ) {
+        when (match) {
+            null -> InfoLine("CATALOG", "asset missing")
+            is MatchResult.Match -> {
+                InfoLine("PROFILE", match.profile.id, mono = true)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    StatTile("FAMILY", match.profile.family ?: "?", Modifier.weight(1f))
+                    StatTile("TABLET", if (match.profile.tablet) "yes" else "no", Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MethodChip("98260", "98260" in match.profile.methods)
+                    MethodChip("99491", "99491" in match.profile.methods)
+                }
+                InfoLine(
+                    "REFERENCE VERIFIED",
+                    match.profile.verifiedMethods.joinToString(", ").ifEmpty { "none" },
+                    mono = true,
+                )
+                InfoLine("STATUS", if (verifiedHere) "Verified on this device" else "Untested on this device")
+                InfoLine("REASON", match.reason)
+                match.profile.note?.let { InfoLine("NOTE", it) }
+            }
+            is MatchResult.Ambiguous -> InfoLine(
+                "PROFILE",
+                "ambiguous (${match.candidates.size} candidates)",
+            )
+            is MatchResult.NoMatch -> InfoLine("PROFILE", match.reason)
+        }
+    }
+}
+
+@Composable
+private fun EnvironmentCard(
+    shizukuState: ShizukuState,
+    managers: List<InstalledManager>,
+    onRequestPermission: () -> Unit,
+) {
+    val statusLabel = when (shizukuState) {
+        ShizukuState.NOT_RUNNING -> "NOT RUNNING"
+        ShizukuState.NOT_GRANTED -> "NOT GRANTED"
+        ShizukuState.GRANTED -> "GRANTED"
+    }
+    val statusColor = when (shizukuState) {
+        ShizukuState.NOT_RUNNING -> Red
+        ShizukuState.NOT_GRANTED -> Amber
+        ShizukuState.GRANTED -> Mint
+    }
+    SectionCard(
+        "Environment",
+        subtitle = "Shell and manager readiness",
+        badge = statusLabel,
+        badgeColor = statusColor,
+    ) {
+        InfoLine("SHIZUKU", statusLabel)
+        InfoLine(
+            "KERNELSU MANAGER",
+            managers.joinToString(", ") { "${it.label} ${it.version}" }.ifEmpty { "not installed" },
+        )
+        if (shizukuState == ShizukuState.NOT_GRANTED) {
+            Button(
+                onClick = onRequestPermission,
+                shape = RoundedCornerShape(12.dp),
+            ) {
+                Text("Request Shizuku permission")
+            }
+        }
+    }
+}
+
+@Composable
+private fun RootCard(
+    verified: Boolean,
+    method: String,
+    running: Boolean,
+    log: String,
+    onRoot: () -> Unit,
+) {
+    SectionCard(
+        "Root",
+        subtitle = "Deploy, run, record",
+        badge = if (verified) "VERIFIED" else "EXPERIMENTAL",
+        badgeColor = if (verified) Mint else Amber,
+    ) {
+        InfoLine("METHOD", method, mono = true)
+        Text(
+            if (verified) "Verified method on this device."
+            else "Experimental on this device. Run and record the outcome in the ledger.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Button(
+            enabled = !running,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(58.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = if (verified) Mint else Amber,
+                contentColor = Color(0xFF04130A),
+            ),
+            onClick = onRoot,
+        ) {
+            Text(
+                if (running) "Running..."
+                else if (verified) "ROOT ($method)"
+                else "TEST ROOT ($method)",
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp,
+            )
+        }
+        if (log.isNotEmpty()) {
+            Text(
+                log,
+                style = MaterialTheme.typography.bodySmall,
+                fontFamily = FontFamily.Monospace,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFF070C12), RoundedCornerShape(14.dp))
+                    .border(1.dp, Color(0x18FFFFFF), RoundedCornerShape(14.dp))
+                    .padding(12.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun LedgerCard(
+    entries: List<LedgerEntry>,
+    verifiedHere: Boolean,
+    onShare: () -> Unit,
+) {
+    SectionCard(
+        "Ledger",
+        subtitle = "Proof, not promises",
+        badge = "${entries.size} ENTRIES",
+        badgeColor = Sky,
+    ) {
+        Text(
+            if (verifiedHere) "This device is verified in the ledger."
+            else "This device is not verified yet. Run ROOT and record the result.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        entries
+            .sortedWith(compareByDescending<LedgerEntry> { it.verified }.thenByDescending { it.timestamp })
+            .forEach { LedgerEntryCard(it) }
+        Button(
+            onClick = onShare,
+            shape = RoundedCornerShape(12.dp),
+        ) {
+            Text("Share ledger")
+        }
+    }
+}
+
+@Composable
+private fun LedgerEntryCard(entry: LedgerEntry) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(14.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                "${entry.model}  ${entry.profileId ?: "unknown"}",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            StatusPill(
+                if (entry.verified) "VERIFIED" else entry.outcome.uppercase(),
+                if (entry.verified) Mint else outcomeColor(entry.outcome),
+            )
+        }
+        Text(
+            entry.kernelRelease,
+            style = MaterialTheme.typography.labelSmall,
+            fontFamily = FontFamily.Monospace,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            "method ${entry.method}  outcome ${entry.outcome}",
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = FontFamily.Monospace,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        entry.note?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SafetyCard() {
+    SectionCard("Safety", subtitle = "Read before you run") {
+        Text(
+            "Dual-use research tool. Run only on devices you own or have permission " +
+                "to test. One victim per boot; PARKED=1 means reboot before another " +
+                "attempt. Root is not persistent across reboot.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun SectionCard(
+    title: String,
+    subtitle: String? = null,
+    badge: String? = null,
+    badgeColor: Color = Mint,
+    content: @Composable () -> Unit,
+) {
     Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, Color(0x18FFFFFF), RoundedCornerShape(18.dp)),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
@@ -397,27 +538,82 @@ private fun SectionCard(title: String, content: @Composable () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    if (subtitle != null) {
+                        Text(
+                            subtitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                if (badge != null) StatusPill(badge, badgeColor)
+            }
             content()
         }
     }
 }
 
 @Composable
-private fun KeyValue(label: String, value: String, mono: Boolean = false) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+private fun StatTile(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 10.sp,
+        )
+        Text(
+            value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}
+
+@Composable
+private fun InfoLine(label: String, value: String, mono: Boolean = false) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 10.sp,
+        )
         Text(
             value,
             style = MaterialTheme.typography.bodySmall,
             fontFamily = if (mono) FontFamily.Monospace else null,
         )
     }
+}
+
+@Composable
+private fun MethodChip(label: String, active: Boolean) {
+    Text(
+        label,
+        color = if (active) Color(0xFF04130A) else MaterialTheme.colorScheme.onSurfaceVariant,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier
+            .background(
+                if (active) Mint else MaterialTheme.colorScheme.surfaceVariant,
+                RoundedCornerShape(50),
+            )
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+    )
 }
 
 @Composable
@@ -433,21 +629,11 @@ private fun StatusPill(text: String, color: Color) {
     )
 }
 
-@Composable
-private fun LedgerRow(entry: LedgerEntry) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            "${entry.model}  ${entry.profileId ?: "unknown"}",
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.Bold,
-        )
-        Text(
-            "${entry.method}  ${entry.outcome}${if (entry.verified) "  verified" else ""}",
-            style = MaterialTheme.typography.bodySmall,
-            fontFamily = FontFamily.Monospace,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+private fun outcomeColor(outcome: String): Color = when (outcome) {
+    "rooted" -> Mint
+    "parked" -> Amber
+    "failed" -> Red
+    else -> Sky
 }
 
 private fun outcomeOf(log: String): String = when {
