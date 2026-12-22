@@ -176,6 +176,8 @@ fun WeBackApp() {
     var shizukuState by remember { mutableStateOf(ShizukuGate.state()) }
     var rootRunning by remember { mutableStateOf(false) }
     var rootLog by remember { mutableStateOf("") }
+    var rootCheck by remember { mutableStateOf("") }
+    var rootChecking by remember { mutableStateOf(false) }
     var tabIndex by remember { mutableStateOf(0) }
     var showRunConfirm by remember { mutableStateOf(false) }
     val rootOutcome = OutcomeClassifier.classify(rootLog)
@@ -209,7 +211,8 @@ fun WeBackApp() {
         profileId == null -> "No exact profile match. Do not run yet."
         methodSpec?.verified != true -> "Select a method with public evidence."
         rootOutcome == TestOutcome.PARKED -> "PARKED=1. Reboot the phone before another run."
-        rootOutcome == TestOutcome.ROOTED -> "Root done. Verify with su -c id."
+        rootOutcome == TestOutcome.ROOTED -> "Root done. Verify with su -c id, then share the log."
+        rootOutcome == TestOutcome.FAILED -> "Failed. Open Details to read the reason and log."
         else -> "Tap ROOT NOW and wait for the log."
     }
     val performRoot: () -> Unit = {
@@ -238,7 +241,11 @@ fun WeBackApp() {
                         )
                     }.getOrElse { "error: $it" }
                     rootLog = log
-                    val outcome = OutcomeClassifier.classify(log).id
+                    val outcomeEnum = OutcomeClassifier.classify(log)
+                    if (outcomeEnum == TestOutcome.ROOTED) {
+                        rootCheck = checkSuId()
+                    }
+                    val outcome = outcomeEnum.id
                     if (outcome != "unknown") {
                         ledger.record(
                             LedgerEntry(
@@ -259,6 +266,14 @@ fun WeBackApp() {
                 }.start()
             }
         }
+    }
+
+    val verifyRoot: () -> Unit = {
+        rootChecking = true
+        Thread {
+            rootCheck = checkSuId()
+            rootChecking = false
+        }.start()
     }
 
     DisposableEffect(Unit) {
@@ -326,7 +341,22 @@ fun WeBackApp() {
                                 onRoot = { showRunConfirm = true },
                             )
                             if (rootLog.isNotEmpty()) {
-                                ResultCard(rootOutcome)
+                                ResultCard(
+                                    outcome = rootOutcome,
+                                    log = rootLog,
+                                    method = selectedMethod,
+                                    model = device.model,
+                                    rootCheck = rootCheck,
+                                    rootChecking = rootChecking,
+                                    onVerifyRoot = verifyRoot,
+                                    onShareLog = { shareLog(context, rootLog) },
+                                    onOpenDetails = { tabIndex = 1 },
+                                )
+                                NextStepsCard(
+                                    outcome = rootOutcome,
+                                    rootCheck = rootCheck,
+                                    rootRunning = rootRunning,
+                                )
                             }
                             Text(
                                 "May brick your phone. One victim per boot. Root is not persistent.",
@@ -594,6 +624,12 @@ private fun PrimaryActionCard(
         badgeColor = if (canRun) Mint else Amber,
     ) {
         Text(
+            "NEXT STEP",
+            style = MaterialTheme.typography.labelSmall,
+            color = Mint,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(
             nextStep,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
@@ -684,12 +720,23 @@ private fun ReadinessCard(
 }
 
 @Composable
-private fun ResultCard(outcome: TestOutcome) {
+private fun ResultCard(
+    outcome: TestOutcome,
+    log: String,
+    method: String,
+    model: String,
+    rootCheck: String,
+    rootChecking: Boolean,
+    onVerifyRoot: () -> Unit,
+    onShareLog: () -> Unit,
+    onOpenDetails: () -> Unit,
+) {
+    val failure = OutcomeClassifier.failureReason(log)
     val text = when (outcome) {
-        TestOutcome.ROOTED -> "Root done. Verify with su -c id."
-        TestOutcome.PARKED -> "PARKED=1. Reboot the phone before another run."
-        TestOutcome.FAILED -> "Failed. Open advanced details to see the log."
-        else -> "Running or unknown."
+        TestOutcome.ROOTED -> "Rooted. The exploit finished and root is active."
+        TestOutcome.PARKED -> "PARKED=1. Reboot before another run."
+        TestOutcome.FAILED -> "Failed. ${failure ?: "See the log for details."}"
+        else -> if (log.contains("deploying and running")) "Running..." else "No clear result yet."
     }
     val color = when (outcome) {
         TestOutcome.ROOTED -> Mint
@@ -697,6 +744,11 @@ private fun ResultCard(outcome: TestOutcome) {
         TestOutcome.FAILED -> Red
         else -> Sky
     }
+    val rootDone = outcome == TestOutcome.ROOTED
+    val suInLog = log.contains("uid=0(root)")
+    val suInCheck = rootCheck.contains("uid=0(root)")
+    val selinux = log.contains("selinux enforcing restored") || rootCheck.contains("enforcing")
+    val moduleLive = log.contains("module live")
     SectionCard(
         "Result",
         subtitle = "Last run",
@@ -708,6 +760,148 @@ private fun ResultCard(outcome: TestOutcome) {
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
         )
+        InfoLine("DEVICE", model)
+        InfoLine("METHOD", method, mono = true)
+        ChecklistRow(
+            "Exploit finished",
+            rootDone,
+            when (outcome) {
+                TestOutcome.ROOTED -> "ROOT DONE"
+                TestOutcome.FAILED -> failure ?: "FAIL"
+                TestOutcome.PARKED -> "PARKED=1"
+                else -> "waiting"
+            },
+        )
+        ChecklistRow(
+            "su usable",
+            suInLog || suInCheck,
+            when {
+                suInCheck -> rootCheck
+                suInLog -> "uid=0(root) in log"
+                else -> "not checked"
+            },
+        )
+        ChecklistRow(
+            "SELinux enforcing",
+            selinux,
+            if (selinux) "restored" else "not confirmed",
+        )
+        ChecklistRow(
+            "KernelSU module live",
+            moduleLive,
+            if (moduleLive) "live" else "not confirmed",
+        )
+        if (rootCheck.isNotEmpty()) {
+            InfoLine("ROOT CHECK", rootCheck, mono = true)
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Button(
+                onClick = onVerifyRoot,
+                enabled = !rootChecking,
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(12.dp),
+            ) {
+                Text(if (rootChecking) "Checking..." else "Verify root")
+            }
+            Button(
+                onClick = onShareLog,
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(12.dp),
+            ) {
+                Text("Share log")
+            }
+        }
+        Button(
+            onClick = onOpenDetails,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+        ) {
+            Text("Open Details")
+        }
+    }
+}
+
+@Composable
+private fun NextStepsCard(
+    outcome: TestOutcome,
+    rootCheck: String,
+    rootRunning: Boolean,
+) {
+    val steps = when (outcome) {
+        TestOutcome.ROOTED -> listOf(
+            "Verify root" to if (rootCheck.contains("uid=0(root)")) {
+                "Done: su -c id returned uid=0(root)."
+            } else {
+                "Tap Verify root, or run su -c id in a terminal."
+            },
+            "Share evidence" to "Tap Share log and keep the output.",
+            "Reboot note" to "Root is not persistent. After reboot, run ROOT NOW again.",
+        )
+        TestOutcome.PARKED -> listOf(
+            "Reboot now" to "Reboot the phone before another run.",
+            "Do not retry" to "One victim per boot. Do not run another method this boot.",
+            "After reboot" to "Tap ROOT NOW and wait for the log.",
+        )
+        TestOutcome.FAILED -> listOf(
+            "Read the reason" to "Open Details and check the FAIL= line.",
+            "Share log" to "Tap Share log so the failure can be diagnosed.",
+            "Retry safely" to "Fix the issue, reboot if needed, then run again.",
+        )
+        else -> listOf(
+            "Wait" to if (rootRunning) "The run is still in progress." else "The log did not contain a clear verdict.",
+            "Open Details" to "Read the raw log for the full output.",
+            "Share log" to "Tap Share log if the result stays unclear.",
+        )
+    }
+    val color = when (outcome) {
+        TestOutcome.ROOTED -> Mint
+        TestOutcome.PARKED -> Amber
+        TestOutcome.FAILED -> Red
+        else -> Sky
+    }
+    SectionCard(
+        "Next steps",
+        subtitle = "What to do now",
+        badge = "NEXT",
+        badgeColor = color,
+    ) {
+        steps.forEachIndexed { index, (title, detail) ->
+            NumberedStep(index + 1, title, detail)
+        }
+    }
+}
+
+@Composable
+private fun NumberedStep(number: Int, title: String, detail: String) {
+    Row(
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            "$number.",
+            fontFamily = FontFamily.Monospace,
+            color = Mint,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.sp,
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                title,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                detail,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -1269,6 +1463,15 @@ private fun StatusPill(text: String, color: Color) {
             .padding(horizontal = 10.dp, vertical = 5.dp),
     )
 }
+
+private fun checkSuId(): String = runCatching {
+    val result = ShizukuTransport().exec("su -c id", 15_000)
+    when {
+        result.timedOut -> "timed out"
+        result.exitCode != 0 -> "exit ${result.exitCode}: ${result.stderr.trim()}"
+        else -> result.stdout.trim().ifEmpty { "exit 0, no output" }
+    }
+}.getOrElse { "error: $it" }
 
 private fun outcomeColor(outcome: String): Color = when (outcome) {
     "rooted" -> Mint
