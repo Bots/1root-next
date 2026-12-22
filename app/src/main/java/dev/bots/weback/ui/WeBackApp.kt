@@ -1,6 +1,5 @@
 package dev.bots.weback.ui
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -23,12 +23,23 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import dev.bots.weback.core.MatchResult
 import dev.bots.weback.core.ProfileCatalogCodec
+import dev.bots.weback.core.ProfileMatcher
+import dev.bots.weback.device.DeviceSnapshotReader
+import dev.bots.weback.managers.ManagerDetector
+import dev.bots.weback.transport.ShizukuGate
+import dev.bots.weback.transport.ShizukuState
+import rikka.shizuku.Shizuku
 
 private val DarkScheme = darkColorScheme(
     primary = androidx.compose.ui.graphics.Color(0xFF7CFFB2),
@@ -48,35 +59,36 @@ fun WeBackTheme(content: @Composable () -> Unit) {
     )
 }
 
-private data class DeviceSnapshot(
-    val model: String,
-    val device: String,
-    val android: String,
-    val sdk: Int,
-    val kernel: String,
-    val fingerprint: String,
-)
-
-private fun deviceSnapshot(): DeviceSnapshot = DeviceSnapshot(
-    model = Build.MODEL,
-    device = Build.DEVICE,
-    android = Build.VERSION.RELEASE,
-    sdk = Build.VERSION.SDK_INT,
-    kernel = System.getProperty("os.version") ?: "unknown",
-    fingerprint = Build.FINGERPRINT,
-)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WeBackApp() {
     val context = LocalContext.current
-    val device = remember { deviceSnapshot() }
-    val catalogSummary = remember {
+    val device = remember { DeviceSnapshotReader.read() }
+    val catalog = remember {
         runCatching {
-            val text = context.assets.open("profiles.json").bufferedReader().use { it.readText() }
-            val catalog = ProfileCatalogCodec.decode(text)
-            "[OK] ${catalog.profiles.size} profiles"
-        }.getOrElse { "[!!] catalog asset missing (phase 1)" }
+            context.assets.open("profiles.json").bufferedReader().use { it.readText() }
+                .let(ProfileCatalogCodec::decode)
+        }.getOrNull()
+    }
+    val match = remember(catalog, device) {
+        catalog?.let {
+            ProfileMatcher(it).match(
+                device.kernelRelease,
+                device.model,
+                device.device,
+                device.kernelVersion,
+            )
+        }
+    }
+    val managers = remember { ManagerDetector.installed(context) }
+    var shizukuState by remember { mutableStateOf(ShizukuGate.state()) }
+
+    DisposableEffect(Unit) {
+        val listener = Shizuku.OnRequestPermissionResultListener { _, _ ->
+            shizukuState = ShizukuGate.state()
+        }
+        Shizuku.addRequestPermissionResultListener(listener)
+        onDispose { Shizuku.removeRequestPermissionResultListener(listener) }
     }
 
     Scaffold(
@@ -101,14 +113,53 @@ fun WeBackApp() {
                 KeyValue("Model", device.model)
                 KeyValue("Device", device.device)
                 KeyValue("Android", "${device.android} (SDK ${device.sdk})")
-                KeyValue("Kernel", device.kernel)
+                KeyValue("Kernel release", device.kernelRelease)
+                KeyValue("Kernel version", device.kernelVersion ?: "unknown")
                 KeyValue("Fingerprint", device.fingerprint)
             }
-            InfoCard("Status") {
-                KeyValue("Profile catalog", catalogSummary)
-                KeyValue("Shizuku", "pending (phase 2)")
-                KeyValue("KernelSU manager", "pending (phase 2)")
-                KeyValue("Run journal", "pending (phase 3)")
+            InfoCard("Profile match") {
+                when (match) {
+                    null -> KeyValue("Catalog", "[!!] asset missing")
+                    is MatchResult.Match -> {
+                        KeyValue("Profile", match.profile.id)
+                        KeyValue("Family", match.profile.family ?: "?")
+                        KeyValue("Methods", match.profile.methods.joinToString(","))
+                        KeyValue(
+                            "Verified",
+                            match.profile.verifiedMethods.joinToString(",").ifEmpty { "none" },
+                        )
+                        KeyValue("Reason", match.reason)
+                        match.profile.note?.let { KeyValue("Note", it) }
+                    }
+                    is MatchResult.Ambiguous -> KeyValue(
+                        "Profile",
+                        "[!] ambiguous (${match.candidates.size} candidates)",
+                    )
+                    is MatchResult.NoMatch -> KeyValue("Profile", "[!!] ${match.reason}")
+                }
+            }
+            InfoCard("Environment") {
+                KeyValue(
+                    "Shizuku",
+                    when (shizukuState) {
+                        ShizukuState.NOT_RUNNING -> "[!!] not running"
+                        ShizukuState.NOT_GRANTED -> "[!] permission not granted"
+                        ShizukuState.GRANTED -> "[OK] granted"
+                    },
+                )
+                KeyValue(
+                    "KernelSU manager",
+                    managers.joinToString(", ") { "${it.label} ${it.version}" }.ifEmpty { "not installed" },
+                )
+                if (shizukuState == ShizukuState.NOT_GRANTED) {
+                    Spacer(Modifier.height(4.dp))
+                    Button(onClick = {
+                        ShizukuGate.requestPermission()
+                        shizukuState = ShizukuGate.state()
+                    }) {
+                        Text("Request Shizuku permission")
+                    }
+                }
             }
             InfoCard("Safety") {
                 Text(
