@@ -1,6 +1,6 @@
-# Exploit engines and upstream layout
+# Exploit engines and S26 reference layout
 
-Upstream `jonrazta89/1Root-S26` v2.2 (`com.one.root`), clone at `/home/bots/.hermes/cache/scratch/1root-src`.
+S26 reference `jonrazta89/1Root-S26` v2.2 (`com.one.root`), clone at `/home/bots/.hermes/cache/scratch/s26-reference`.
 
 ## CVE-2026-98260 (posix CPU timer UAF after failed execve)
 
@@ -19,7 +19,7 @@ Upstream `jonrazta89/1Root-S26` v2.2 (`com.one.root`), clone at `/home/bots/.her
 - `poc/99491/src/s26u_profile.h` / `s26u_runtime.h` / `s26u_constants.h`: runtime profile loader (`CVE99491_PROFILE`), offsets.
 - `poc/99491/patches/onesu-rkp-far-jump.patch`: 6.1 module RKP far-jump veneer.
 
-## Upstream app layout
+## S26 reference app layout
 
 - `app/src/main/java/com/one/root/`: `MainActivity.kt` (93 KB, all UI), `ExploitController.kt` (844 lines, StateFlows + Shizuku `newProcess` + deploy), `SuManagers.kt` (detect libksud.so in native dir or APK zip), `JobService.kt` (foreground service + PARTIAL_WAKE_LOCK 8 h), `JobState.kt`, `ui/Theme.kt` (22 KB).
 - `app/native/`: `cve98260.c`, `ko_patch.c` (1186 lines ELF rewriter), `launcher.c`, `ksu_child.h`, `build_native.sh`.

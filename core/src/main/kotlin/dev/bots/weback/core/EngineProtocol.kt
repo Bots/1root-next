@@ -1,4 +1,4 @@
-package dev.bots.rootnext.core
+package dev.bots.weback.core
 
 enum class LogLevel {
     INFO, SUCCESS, WARN, DANGER, MUTED

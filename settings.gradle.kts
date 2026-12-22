@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "1root-next"
+rootProject.name = "weback"
 include(":app", ":core")
