@@ -92,6 +92,19 @@ val promote = RootFramework.canPromote(records)
 - `OutcomeClassifier`: `ROOTED`, `PARKED`, `FAILED`, `UNKNOWN` from logs.
 - `VerificationPolicy`: promote only when the latest run is rooted.
 - `TestLedger` / `TestLedgerCodec`: JSON ledger for records.
+- `GitHubSource`: raw URL builder for the git-backed data repository.
+
+## Git-backed data
+
+CVE notes, PoC notes, method metadata, and device profiles live in a git repository on
+personal GitHub for now:
+
+- Repository: <https://github.com/Bots/weback-data>
+- Raw URL pattern: `https://raw.githubusercontent.com/Bots/weback-data/main/<path>`
+- App default remote: `Bots/weback-data` branch `main`.
+- App loads bundled assets first, then refreshes `methods.json` and `profiles.json` from
+  GitHub when the network is available. The hero card shows the active data source
+  (`bundled` or `github:Bots/weback-data`).
 
 ## Why this is better than the S26 reference app
 
@@ -111,6 +124,17 @@ val promote = RootFramework.canPromote(records)
 - Tested: JVM, framework, host C, Python, shell, and Compose UI tests on the emulator (the S26
   reference has one source-string test).
 - Port tooling shipped in `tools/port` (S26 reference v2.2 has an empty `tools/` directory).
+
+## Quick start for a noob
+
+1. Start Shizuku and grant WeBack permission.
+2. Install KernelSU or OneSU manager.
+3. Accept the novel tester notice.
+4. Tap ROOT NOW or TEST ROOT NOW.
+5. If PARKED=1, reboot before trying again.
+
+The app shows a Next step card with the current action, so a new tester does not have to
+read the full log or guess the order.
 
 ## Workflow checklist
 

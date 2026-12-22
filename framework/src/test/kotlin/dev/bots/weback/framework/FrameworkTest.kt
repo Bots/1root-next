@@ -91,6 +91,14 @@ class FrameworkTest {
     }
 
     @Test
+    fun githubSourceBuildsRawUrl() {
+        assertEquals(
+            "https://raw.githubusercontent.com/Bots/weback-data/main/methods.json",
+            GitHubSource.rawUrl("methods.json"),
+        )
+    }
+
+    @Test
     fun catalogRoundTripsAndPlansCustomMethod() {
         val catalog = MethodCatalog(
             listOf(
