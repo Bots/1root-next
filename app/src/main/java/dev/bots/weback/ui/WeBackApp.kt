@@ -236,7 +236,6 @@ fun WeBackApp() {
                     dataSource = dataSource,
                 )
                 NextStepCard(nextStep)
-                QuickStartCard()
                 WorkflowCard(
                     device = device,
                     profileId = profileId,
@@ -251,8 +250,6 @@ fun WeBackApp() {
                     verifiedForMethod = verifiedForMethod,
                     ledgerEntries = ledgerEntries,
                 )
-                DeviceCard(device)
-                ProfileCard(match, verifiedHere)
                 EnvironmentCard(
                     shizukuState = shizukuState,
                     managers = managers,
@@ -327,6 +324,9 @@ fun WeBackApp() {
                     onShare = { shareLedger(context, ledgerEntries) },
                 )
                 SafetyCard()
+                QuickStartCard()
+                DeviceCard(device)
+                ProfileCard(match, verifiedHere)
                 Spacer(Modifier.height(10.dp))
             }
             if (showNovelPrompt) {
