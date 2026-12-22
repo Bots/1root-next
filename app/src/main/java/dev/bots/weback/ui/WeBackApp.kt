@@ -239,6 +239,7 @@ fun WeBackApp() {
                                             ShizukuTransport(),
                                             selectedMethod,
                                             methodSpec?.runner ?: "run.sh",
+                                            methodSpec?.engineMode() ?: selectedMethod,
                                         )
                                     }.getOrElse { "error: $it" }
                                     rootLog = log

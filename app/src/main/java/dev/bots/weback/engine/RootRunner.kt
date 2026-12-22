@@ -13,6 +13,7 @@ object RootRunner {
         transport: ShellTransport,
         method: String = "99491",
         runner: String = "run.sh",
+        mode: String = method,
     ): String {
         val apk = context.applicationInfo.sourceDir
         val deploy = transport.exec(
@@ -35,7 +36,7 @@ object RootRunner {
             }
         }
         val result = transport.exec(
-            "${env}CVE_EXPLOIT_MODE='$method' sh $WORK/assets/$runner",
+            "${env}CVE_EXPLOIT_MODE='$mode' sh $WORK/assets/$runner",
             180_000,
         )
         return result.stdout + result.stderr

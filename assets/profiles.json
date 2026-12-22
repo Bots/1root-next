@@ -16,7 +16,9 @@
       "verifiedMethods": [],
       "methods": [
         "98260",
-        "99491"
+        "99491",
+        "99491-s25",
+        "98260-s25"
       ],
       "syms": {
         "99491": "syms/S9110ZHS8GZK4.ko-syms.txt",
@@ -46,7 +48,9 @@
       ],
       "methods": [
         "98260",
-        "99491"
+        "99491",
+        "99491-s25",
+        "98260-s25"
       ],
       "syms": {
         "99491": "syms/S926BXXSJEZK1.ko-syms.txt",
@@ -76,7 +80,8 @@
       ],
       "methods": [
         "98260",
-        "99491"
+        "99491",
+        "98260-a55"
       ],
       "syms": {
         "99491": "syms/SM-A556E.ko-syms.txt",
@@ -105,7 +110,8 @@
         "98260"
       ],
       "methods": [
-        "98260"
+        "98260",
+        "98260-a55"
       ],
       "syms": {
         "98260": "syms/6.1.162-android14-11.txt"
@@ -131,7 +137,9 @@
       "verifiedMethods": [],
       "methods": [
         "98260",
-        "99491"
+        "99491",
+        "99491-s25",
+        "98260-s25"
       ],
       "syms": {
         "99491": "syms/S921USQS6EZK1.ko-syms.txt",
@@ -159,7 +167,9 @@
       "verifiedMethods": [],
       "methods": [
         "98260",
-        "99491"
+        "99491",
+        "99491-s25",
+        "98260-s25"
       ],
       "syms": {
         "99491": "syms/S921USQU6EZIF.ko-syms.txt",
@@ -187,7 +197,9 @@
       "verifiedMethods": [],
       "methods": [
         "98260",
-        "99491"
+        "99491",
+        "99491-s25",
+        "98260-s25"
       ],
       "syms": {
         "99491": "syms/S928BXXS6EZK1.ko-syms.txt",
@@ -215,7 +227,9 @@
       "verifiedMethods": [],
       "methods": [
         "98260",
-        "99491"
+        "99491",
+        "99491-s25",
+        "98260-s25"
       ],
       "syms": {
         "99491": "syms/S928BXXU6EZIF.ko-syms.txt",
@@ -1077,7 +1091,8 @@
         "98260"
       ],
       "methods": [
-        "98260"
+        "98260",
+        "98260-a55"
       ],
       "syms": {
         "98260": "syms/6.6.127-android15-8-abA566BXXUEDZJ1-4k.txt"
@@ -1105,7 +1120,9 @@
       ],
       "methods": [
         "98260",
-        "99491"
+        "99491",
+        "99491-s25",
+        "98260-s25"
       ],
       "syms": {
         "99491": "syms/S741USQS4AZL3.ko-syms.txt",
@@ -1133,7 +1150,9 @@
       "verifiedMethods": [],
       "methods": [
         "98260",
-        "99491"
+        "99491",
+        "99491-s25",
+        "98260-s25"
       ],
       "syms": {
         "99491": "syms/S938BXXUCDZIF.ko-syms.txt",
@@ -1161,7 +1180,9 @@
       "verifiedMethods": [],
       "methods": [
         "98260",
-        "99491"
+        "99491",
+        "99491-s25",
+        "98260-s25"
       ],
       "syms": {
         "99491": "syms/S938BXXSEDZL1.ko-syms.txt",
@@ -1189,7 +1210,9 @@
       "verifiedMethods": [],
       "methods": [
         "98260",
-        "99491"
+        "99491",
+        "99491-s25",
+        "98260-s25"
       ],
       "syms": {
         "99491": "syms/S936USQSEDZK6.ko-syms.txt",
@@ -1217,7 +1240,9 @@
       "verifiedMethods": [],
       "methods": [
         "98260",
-        "99491"
+        "99491",
+        "99491-s25",
+        "98260-s25"
       ],
       "syms": {
         "99491": "syms/S938BXXU5BYI3.ko-syms.txt",

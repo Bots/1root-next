@@ -22,7 +22,10 @@ Current registered methods:
 - **CVE-2026-98260**: POSIX CPU timer use-after-free after a failed `execve()`. Generic
   kernel path, more likely to park a zombie or panic. Runner `run.sh`.
 - **CVE-2026-99491**: Wacom HID `input_dev` use-after-free. Wacom HID path, preferred when
-  a profile lists it. Runner `run_99491.sh`.
+  a profile lists it. Runner `run.sh`.
+- **CVE-2026-98260 (A55/A56 Defex)**: A55/A56 Defex-aware uid0 path. Runner `run_a55.sh`.
+- **CVE-2026-99491 (S25/S24/S23)**: Wacom HID path for S25/S24/S23 family profiles.
+- **CVE-2026-98260 (S25/S24)**: POSIX timer path for S25/S24 family profiles.
 
 Both paths need an installed KernelSU/OneSU manager and a shell uid 2000 process (Shizuku
 on an unrooted device). Root is not persistent across reboot. One victim per boot.

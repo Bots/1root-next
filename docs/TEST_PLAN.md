@@ -8,7 +8,9 @@ add a device, run it safely, record the result, and promote only confirmed claim
 
 - `MethodSpec` / `MethodRegistry`: one record per exploit path. Fields: id, label, CVE,
   PoC, runner, required assets, notes. Current methods: 98260 (CVE-2026-98260, POSIX CPU
-  timer UAF) and 99491 (CVE-2026-99491, Wacom HID UAF).
+  timer UAF), 99491 (CVE-2026-99491, Wacom HID UAF), 98260-a55 (A55/A56 Defex-aware
+  uid0 path), 99491-s25 (Wacom HID path for S25/S24/S23 family), and 98260-s25 (POSIX
+  timer path for S25/S24 family).
 - `DeviceTarget`: model, device, kernel release, kernel version, Android, SDK,
   fingerprint, profile id, boot id, manager package/appid/lib, Shizuku state, SELinux,
   tracefs, slabinfo, KDP/RKP/DEFEX.
@@ -128,6 +130,18 @@ Port a profile before testing:
 5. Run on device and record the ledger entry.
 
 ## 8. Method notes
+
+### 98260-a55 (A55/A56 Defex)
+
+- Runner `run_a55.sh`, mode `98260`. Uses the A55 `uid0` payload with the Defex-aware
+  exec-victim credential setup.
+- Use on A55/A56 profiles; one victim per boot.
+
+### 99491-s25 / 98260-s25 (S25/S24/S23)
+
+- Runner `run.sh`, mode `99491` or `98260`. Family-specific catalog entries for S25,
+  S24, and S23 profiles; same engine as the generic methods.
+- Use when a profile lists them as an experiment or fallback.
 
 ### 99491 (Wacom HID UAF)
 
