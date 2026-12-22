@@ -22,4 +22,15 @@ object SuManagers {
         } ?: false
         return native || apk
     }
+
+    fun uid(context: Context, packageName: String): Int? = runCatching {
+        context.packageManager.getApplicationInfo(packageName, 0).uid
+    }.getOrNull()
+
+    fun ksudLib(context: Context, packageName: String): String? {
+        val info = runCatching { context.packageManager.getApplicationInfo(packageName, 0) }.getOrNull()
+            ?: return null
+        val lib = File(info.nativeLibraryDir ?: return null, "libksud.so")
+        return if (lib.isFile) lib.absolutePath else null
+    }
 }
