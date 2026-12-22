@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,7 +49,11 @@ import dev.bots.weback.data.Ledger
 import dev.bots.weback.device.DeviceSnapshot
 import dev.bots.weback.device.DeviceSnapshotReader
 import dev.bots.weback.engine.RootRunner
+import dev.bots.weback.framework.DeviceTarget
+import dev.bots.weback.framework.MethodRegistry
+import dev.bots.weback.framework.MethodSpec
 import dev.bots.weback.framework.OutcomeClassifier
+import dev.bots.weback.framework.RootFramework
 import dev.bots.weback.managers.InstalledManager
 import dev.bots.weback.managers.ManagerDetector
 import dev.bots.weback.transport.ShizukuGate
@@ -110,11 +115,17 @@ fun WeBackApp() {
             )
         }
     }
-    val rootMethod = when (match) {
-        is MatchResult.Match -> match.profile.verifiedMethods.firstOrNull()
-            ?: if ("99491" in match.profile.methods) "99491"
-            else match.profile.methods.firstOrNull() ?: "99491"
-        else -> "99491"
+    val plannedMethods = remember(match) {
+        when (match) {
+            is MatchResult.Match -> RootFramework.plan(
+                match.profile.methods,
+                match.profile.verifiedMethods,
+            ).map { it.method.id }
+            else -> RootFramework.methods().map { it.id }
+        }
+    }
+    var selectedMethod by remember(plannedMethods) {
+        mutableStateOf(plannedMethods.firstOrNull() ?: "99491")
     }
     val profileId = (match as? MatchResult.Match)?.profile?.id
     val ledger = remember { Ledger(context) }
@@ -122,10 +133,28 @@ fun WeBackApp() {
     val verifiedHere = ledgerEntries.any {
         it.verified && it.model == device.model && it.kernelRelease == device.kernelRelease
     }
+    val verifiedForMethod = ledgerEntries.any {
+        it.verified && it.model == device.model && it.kernelRelease == device.kernelRelease &&
+            it.method == selectedMethod
+    }
     val managers = remember { ManagerDetector.installed(context) }
     var shizukuState by remember { mutableStateOf(ShizukuGate.state()) }
     var rootRunning by remember { mutableStateOf(false) }
     var rootLog by remember { mutableStateOf("") }
+    val methodSpec = MethodRegistry.byId(selectedMethod)
+    val target = DeviceTarget(
+        model = device.model,
+        device = device.device,
+        kernelRelease = device.kernelRelease,
+        kernelVersion = device.kernelVersion,
+        android = device.android,
+        sdk = device.sdk,
+        fingerprint = device.fingerprint,
+        profileId = profileId,
+        managerPackage = managers.firstOrNull()?.packageName,
+        shizukuGranted = shizukuState == ShizukuState.GRANTED,
+    )
+    val preflightIssues = methodSpec?.let { RootFramework.preflight(target, it) }.orEmpty()
 
     DisposableEffect(Unit) {
         val listener = Shizuku.OnRequestPermissionResultListener { _, _ ->
@@ -157,7 +186,7 @@ fun WeBackApp() {
                     verified = verifiedHere,
                     model = device.model,
                     profileId = profileId,
-                    method = rootMethod,
+                    method = selectedMethod,
                 )
                 DeviceCard(device)
                 ProfileCard(match, verifiedHere)
@@ -170,10 +199,15 @@ fun WeBackApp() {
                     },
                 )
                 RootCard(
-                    verified = verifiedHere,
-                    method = rootMethod,
+                    verified = verifiedForMethod,
+                    method = selectedMethod,
+                    methods = plannedMethods,
+                    methodSpec = methodSpec,
+                    preflightIssues = preflightIssues,
                     running = rootRunning,
                     log = rootLog,
+                    onSelectMethod = { if (!rootRunning) selectedMethod = it },
+                    onShareLog = { shareLog(context, rootLog) },
                     onRoot = {
                         val state = ShizukuGate.state()
                         shizukuState = state
@@ -188,10 +222,10 @@ fun WeBackApp() {
                             }
                             ShizukuState.GRANTED -> {
                                 rootRunning = true
-                                rootLog = "deploying and running $rootMethod..."
+                                rootLog = "deploying and running $selectedMethod..."
                                 Thread {
                                     val log = runCatching {
-                                        RootRunner.deployAndRun(context, ShizukuTransport(), rootMethod)
+                                        RootRunner.deployAndRun(context, ShizukuTransport(), selectedMethod)
                                     }.getOrElse { "error: $it" }
                                     rootLog = log
                                     val outcome = OutcomeClassifier.classify(log).id
@@ -202,7 +236,7 @@ fun WeBackApp() {
                                                 device = device.device,
                                                 kernelRelease = device.kernelRelease,
                                                 profileId = profileId,
-                                                method = rootMethod,
+                                                method = selectedMethod,
                                                 outcome = outcome,
                                                 verified = false,
                                                 timestamp = System.currentTimeMillis(),
@@ -377,8 +411,13 @@ private fun EnvironmentCard(
 private fun RootCard(
     verified: Boolean,
     method: String,
+    methods: List<String>,
+    methodSpec: MethodSpec?,
+    preflightIssues: List<String>,
     running: Boolean,
     log: String,
+    onSelectMethod: (String) -> Unit,
+    onShareLog: () -> Unit,
     onRoot: () -> Unit,
 ) {
     SectionCard(
@@ -388,12 +427,32 @@ private fun RootCard(
         badgeColor = if (verified) Mint else Amber,
     ) {
         InfoLine("METHOD", method, mono = true)
+        methodSpec?.let {
+            InfoLine("LABEL", it.label)
+            InfoLine("CVE", it.cve ?: "unknown", mono = true)
+            InfoLine("POC", it.poc ?: "unknown", mono = true)
+        }
+        if (methods.size > 1) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                methods.forEach { id ->
+                    MethodSelectorChip(
+                        label = id,
+                        active = id == method,
+                        enabled = !running,
+                        onClick = { onSelectMethod(id) },
+                    )
+                }
+            }
+        }
         Text(
             if (verified) "Verified method on this device."
             else "Experimental on this device. Run and record the outcome in the ledger.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (preflightIssues.isNotEmpty()) {
+            InfoLine("PREFLIGHT", preflightIssues.joinToString("; "), mono = true)
+        }
         Button(
             enabled = !running,
             modifier = Modifier
@@ -426,6 +485,12 @@ private fun RootCard(
                     .border(1.dp, Color(0x18FFFFFF), RoundedCornerShape(14.dp))
                     .padding(12.dp),
             )
+            Button(
+                onClick = onShareLog,
+                shape = RoundedCornerShape(12.dp),
+            ) {
+                Text("Share log")
+            }
         }
     }
 }
@@ -616,6 +681,28 @@ private fun MethodChip(label: String, active: Boolean) {
 }
 
 @Composable
+private fun MethodSelectorChip(
+    label: String,
+    active: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Text(
+        label,
+        color = if (active) Color(0xFF04130A) else MaterialTheme.colorScheme.onSurfaceVariant,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier
+            .background(
+                if (active) Mint else MaterialTheme.colorScheme.surfaceVariant,
+                RoundedCornerShape(50),
+            )
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+    )
+}
+
+@Composable
 private fun StatusPill(text: String, color: Color) {
     Text(
         text,
@@ -633,6 +720,14 @@ private fun outcomeColor(outcome: String): Color = when (outcome) {
     "parked" -> Amber
     "failed" -> Red
     else -> Sky
+}
+
+private fun shareLog(context: Context, log: String) {
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, log)
+    }
+    context.startActivity(Intent.createChooser(intent, "Share log"))
 }
 
 private fun shareLedger(context: Context, entries: List<LedgerEntry>) {
