@@ -1,0 +1,159 @@
+<h1>I Thought I Was First</h1>
+
+<p><em>How I temp-rooted my Galaxy S26 Ultra, then found out someone else beat me to it, and started a framework for rooting with AI</em></p>
+
+<p>For years, rooting a Samsung phone felt like a lost cause. People had pretty much given up on it. The bootloader locks got tighter, the knox counters got scarier, and every new One UI release felt like another wall. If you wanted root, you either had an old device or you waited for some miracle.</p>
+
+<p>Then last week I read about two CVEs and got to thinking.</p>
+
+<p>Today I got temp root on my Galaxy S26 Ultra.</p>
+
+<p>My heart started racing. I confirmed it myself. I thought I had done it again.</p>
+
+<p>Then I did a quick Google search.</p>
+
+<p><strong>WELP.</strong></p>
+
+<p>Someone else had beat me to it. They released an APK on GitHub that uses the same attack vector I used. The same two CVEs: CVE-2026-98260 and CVE-2026-99491.</p>
+
+<p>I wasn't first. But I am going to build a framework instead of another niche app.</p>
+
+<h2>How I got here</h2>
+
+<p>The last time I rooted a phone, it took me more than six months of research. That was the S8 era for me. Lots of late nights, lots of dead ends, lots of reading kernel code and wondering if I was chasing something that would never land. Six months of grinding before I finally had a working root.</p>
+
+<p>This time I set up a DeepSeek agent and it took about 24 hours.</p>
+
+<p>Crazy where things are going.</p>
+
+<p>I read about the two CVEs last week, got curious, and started poking at the S26 Ultra. One thing led to another. The agent helped me work through the exploit path, test ideas, keep notes, and move faster than I would have on my own. It was not magic. It was a tool that let me keep the thread alive without burning out on every dead end.</p>
+
+<p>Then the root landed.</p>
+
+<p>Temporary root, not persistent across reboot, but root. I confirmed it myself. <code>su -c id</code> came back as <code>uid=0(root)</code>, context <code>u:r:ksu:s0</code>. SELinux was back to Enforcing. The KernelSU module was live.</p>
+
+<p>That was the moment. Heart racing. I really thought I had done it again.</p>
+
+<h2>The two CVEs</h2>
+
+<p>If you are not deep in Android kernel land, the details are still worth understanding at a high level.</p>
+
+<p><strong>CVE-2026-98260</strong> is a posix CPU timer use-after-free after a failed <code>execve()</code>. A non-leader thread calls <code>execve()</code>. When it fails, the kernel has already unlinked the thread's pid, but the timer object gets freed without being removed from the task's timer queue. When the parent reaps the zombie, the cleanup path walks a stale node in a freed slab page. Reclaim that page with attacker data and the erase becomes a controlled write.</p>
+
+<p><strong>CVE-2026-99491</strong> is a Wacom HID <code>input_dev</code> use-after-free. On this Samsung kernel, the Wacom HID and vendor input-booster teardown leaves a dangling <code>shared-&gt;touch_input</code>. The exploit creates UHID devices to reclaim the freed <code>input_dev</code> with a fake one. Injecting input events then makes the input core write into fields of the fake device, which gives a controlled 32-bit write to an arbitrary address.</p>
+
+<p>Both paths need an installed KernelSU or OneSU manager and a shell uid 2000 process. On an unrooted device, that shell process is the bridge. Root is not persistent across reboot. One victim per boot. If a launcher ends up holding a zombie, the run is parked and you do not clean, rerun, or reboot in the same boot. That is the safety rule.</p>
+
+<p>I picked the 99491 path for the final run. It is the verified method for the S948U BZL5 profile, and it was the one that completed cleanly on my device.</p>
+
+<h2>The log</h2>
+
+<p>Here is the part that made it feel real. This is the output from the ROOT run on the SM-S948U.</p>
+
+<pre><code>[*] CVE-2026-99491 (Wacom HID UAF)
+[*] uname=6.12.69-android16-6-p84ec37b-abogkiS948USQS7BZL5-4k
+[*] uid=2000 ctx=u:r:shell:s0
+[*] profile loaded: /data/local/tmp/weback/assets/99491-profiles/S948USQS7BZL5.profile
+[*] profile release: 6.12.69-android16-6-p84ec37b-abogkiS948USQS7BZL5-4k
+[ch] slide attempt 0 hits=6 site=0xffffffc0804f4890 slide=0x170000 ok=1
+[ksu] manager=me.weishu.kernelsu appid=10522
+[ksu] module=/data/local/tmp/weback/assets/99491_ksu_module.bin sha256=0a45fdd0e95a3bbf7776a6e404dfd4d736590ed6ef9e3b817696802839215ec2
+[ksu] patching module slide=0x170000 appid=10522
+PATCHED=250 MISSING=0 VERMAGIC=6.12.69-android16-6-p84ec37b-abogkiS948USQS7BZL5-4k SMP preempt mod_unload modversions aarch64
+[ch] try 0: victim frozen comm=s26u_99491
+[ch] cred scan hits=1 cred=0xffffff884cbc2480
+[rw] caponly=1 rootw=1
+[rw] selinux permissive issued
+[capcheck] CAP uid=2000 eff=0000000e00050005 bnd=0000000e00050005
+[rw] fixed @0x50 verified=1 state=R
+[ksu] finit_module rc=0 errno=0
+[ksu] module live
+[ksu] su usable: uid=0(root) gid=0(root) groups=0(root) context=u:r:ksu:s0
+[ksu] su -c id -u = 0
+[ksu] selinux enforcing restored
+[ksu] unknown-app su requests disabled; feature config rc=0
+ROOT DONE</code></pre>
+
+<p>And the immediate verification:</p>
+
+<pre><code>su -c id -&gt; uid=0(root) gid=0(root) groups=0(root) context=u:r:ksu:s0
+getenforce -&gt; Enforcing
+/proc/modules -&gt; kernelsu 253952 3 - Live 0xffffffc07e751000 (O)</code></pre>
+
+<p>That is root. Temporary root, but root.</p>
+
+<h2>The part where I find out I'm late</h2>
+
+<p>After the heart-racing moment, I did a quick Google search just to see if anyone else had written about it.</p>
+
+<p>Someone had. They released an APK on GitHub using the same attack vector. Same two CVEs.</p>
+
+<p>And one of the guys who released it is the same guy I worked with on the S8.</p>
+
+<p>Small world.</p>
+
+<p>I had to laugh. Years ago rooting a Samsung felt impossible. Now two people had hit the same path within days, and one of them was someone I already knew from an older device. The game had moved faster than I expected. The tools got better, the research loop got shorter, and the distance between thinking and trying got smaller.</p>
+
+<p>That is the real story. It is not that I got lucky. It is that the floor dropped out from under the cost of experimenting.</p>
+
+<h2>The app that made me want to build a framework</h2>
+
+<p>The other guys' release seems shady as fuck because of these reasons:</p>
+
+<ul>
+<li>It loads upstream binaries that nobody knows what they do.</li>
+<li>It drops prebuilt binaries and assets onto your device and asks you to trust them.</li>
+<li>Root is the most privileged process on the phone, so any unknown binary runs with the keys to everything.</li>
+<li>The app is a black box with root access: you cannot easily see what got staged, what got loaded, or what it does after the exploit.</li>
+<li>There is no clear accounting of provenance or hashes for the binaries it ships.</li>
+<li>If something goes wrong, you cannot tell whether it was the exploit or the payload.</li>
+</ul>
+
+<p>My version is super straight forward and non-malicious.</p>
+
+<p>I want people to be able to look at it and understand what it does. The exploit path should be visible. The assets should be accounted for. The app should not feel like a black box with root access. If a binary is staged, you should know where it came from and what it is doing. If a module gets loaded, you should know its hash. If the run parks a zombie, you should know that too.</p>
+
+<p>So I wasn't first. Fine. I'm going to create a better framework anyway.</p>
+
+<p>I'm gonna steal their thunder.</p>
+
+<h2>What temp root actually means</h2>
+
+<p>Temp root is not the same as a permanent unlock. It does not survive a reboot. It does not trip a bootloader unlock. It gives you root for the current boot, which is enough to do real work, inspect things, install tools, and prove the exploit, but it is not a lifestyle change.</p>
+
+<p>That is also why the safety rules matter. One victim per boot. A parked launcher holds a zombie, and reaping it can panic the kernel. So if the run ends with PARKED=1, you do not clean, rerun, or reboot in the same boot. You wait for the next boot and try again. The app should make that state obvious instead of hiding it in a log file.</p>
+
+<p>I also like that the root path is explicit. The exploit runs as a shell uid 2000 process. It patches the module for the current boot, loads it, installs the userspace, and restores SELinux to Enforcing. When it finishes, <code>su -c id</code> is the proof. No vibes. Just a uid and a context.</p>
+
+<h2>Rooting may make a comeback with AI</h2>
+
+<p>I think rooting may make a comeback now with AI. The old bottleneck was not one hard step. It was the cost of the loop. Read kernel code, guess, compile, test, repeat. Every dead end cost hours or days. AI agents compress that loop. They can read patches and CVE descriptions, trace call paths, generate test harnesses, keep notes, and help port profiles across builds. The floor dropped out from under the cost of experimenting.</p>
+
+<p>That is why I want to build a framework instead of a single-device app. One app for one phone is a niche. A framework for root access on multiple devices, using multiple exploits, CVEs, and PoCs, is a place where the next idea can land. I want to assist rooting in every way I can: open method registry, device profiles, test ledger, port tooling, readable logs, traceable assets, explicit safety rules, and public verification. If rooting comes back, I want the tooling to be ready for it.</p>
+
+<h2>What I'm building</h2>
+
+<p>I'm packaging it up now. The goal is simple: a root access framework for Android devices, with the exploit and the moving parts in plain sight.</p>
+
+<p>The current ideas:</p>
+
+<ul>
+<li>One framework, many devices. Device profiles describe model, device, kernel release, kernel version, Android build, fingerprint, and supported methods.</li>
+<li>One framework, many exploits, CVEs, and PoCs. Each method is a record with an id, label, CVE, PoC, runner, required assets, and notes. Add a method by registering a spec and runner.</li>
+<li>Proof over promises. Local runs record rooted, parked, failed, or unknown. Only entries promoted after manual confirmation are claimed as verified.</li>
+<li>Safety is explicit. One victim per boot. PARKED=1 means stop. Root does not survive reboot. Fallback methods run on a fresh boot after a clean FAIL.</li>
+<li>Transparent assets. Staged assets and KernelSU modules are tracked with SHA-256 manifests. Logs are readable and shareable.</li>
+<li>Clean-room and reproducible. The S26 reference app is used as an oracle during bring-up. The framework is rebuilt with its own orchestration, catalog, protocol, and pinned assets.</li>
+</ul>
+
+<p>I want the app to show what it knows about the device, what profile matched, which method is being used, what the manager is, and what happened at the end. I want the log to be readable. I want the assets to be traceable. I want the whole thing to feel less like a mystery box and more like a tool.</p>
+
+<p>That is the bet. The other app is first. Mine can be clearer. In a space like this, clarity matters. People are going to install these things on expensive phones. They should at least be able to see what is running.</p>
+
+<h2>What's next</h2>
+
+<p>I'll write more as I go. There is a lot more to say about how the root works, what the two CVEs actually do, and why this little corner of Android security suddenly feels alive again.</p>
+
+<p>If you want to follow along, subscribe. I am going to keep posting as the framework comes together, including the parts that work and the parts that do not. The first version is already rooted on my own device. The next version is the one I want other people to be able to read, trust, and use.</p>
+
+<p>For now: I thought I was first. I wasn't. But I'm still going to build the better version.</p>
