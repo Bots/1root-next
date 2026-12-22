@@ -176,18 +176,27 @@ fun WeBackApp() {
                 Button(
                     enabled = !rootRunning,
                     onClick = {
-                        if (shizukuState != ShizukuState.GRANTED) {
-                            ShizukuGate.requestPermission()
-                            shizukuState = ShizukuGate.state()
-                        } else {
-                            rootRunning = true
-                            rootLog = "deploying and running $rootMethod..."
-                            Thread {
-                                rootLog = runCatching {
-                                    RootRunner.deployAndRun(context, ShizukuTransport(), rootMethod)
-                                }.getOrElse { "error: $it" }
-                                rootRunning = false
-                            }.start()
+                        val state = ShizukuGate.state()
+                        shizukuState = state
+                        when (state) {
+                            ShizukuState.NOT_RUNNING -> {
+                                rootLog = "Shizuku is not running. Start Shizuku first, then tap ROOT again."
+                            }
+                            ShizukuState.NOT_GRANTED -> {
+                                ShizukuGate.requestPermission()
+                                shizukuState = ShizukuGate.state()
+                                rootLog = "Shizuku permission requested. Grant it, then tap ROOT again."
+                            }
+                            ShizukuState.GRANTED -> {
+                                rootRunning = true
+                                rootLog = "deploying and running $rootMethod..."
+                                Thread {
+                                    rootLog = runCatching {
+                                        RootRunner.deployAndRun(context, ShizukuTransport(), rootMethod)
+                                    }.getOrElse { "error: $it" }
+                                    rootRunning = false
+                                }.start()
+                            }
                         }
                     },
                 ) {
