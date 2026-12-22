@@ -162,6 +162,19 @@ Engine in the upstream tree:
 - G8 UX: Material3, clear step progress, searchable profile picker with badges and
   mismatch warnings, live log with copy/share, run history, i18n, dark/light, accessible.
 
+### 2.1 Why this is better than upstream (comparison)
+
+| Area | Upstream 1Root v2.2 | 1Root Next |
+|---|---|---|
+| App shape | 93 KB MainActivity + singleton controller, no ViewModel | layered packages, ViewModel + immutable state, pure `:core` module |
+| Orchestration | two divergent endgames (shell scripts vs C), duplicated matching | one engine contract, one shared KernelSU endgame, one catalog |
+| Safety | 98260 trusts manager module, no precheck, PARKED file only | SHA-256 manifest + module pin on both paths, precheck, boot_id journal, safe fallback |
+| Dependencies | JetBrains Compose Multiplatform, 12 impl lines, minify off | AndroidX Compose Material3, Shizuku behind transport, R8 on |
+| Size | 21.3 MB APK, 18.5 MB dex uncompressed, 8 untracked modules | target <10 MB, deduped syms, lazy staging, tracked/pinned modules |
+| Build/CI | CI billing-locked, `deps.lock` contradicts Maven, missing tools/port | local build gate, consistent deps, tools/port shipped |
+| Tests | one source-string test | JVM, host C, Python, shell, Compose UI tests |
+| Provenance | unknown module provenance admitted | pinned source/hash, notices, SBOM |
+
 ## 3. Target architecture
 
 ```
@@ -331,10 +344,11 @@ test. Paths are exact.
 ## 6. Risks, tradeoffs, open questions
 
 - Real-device proof is the only proof for the exploit; the emulator can verify build, UI,
-  staging and protocol, not the kernel exploit. Need to know if the SM-S948U is available
-  and which build/Android/OneUI it runs.
-- Engine rewrite risk vs reuse: phase 1 reuses upstream C engines (lowest risk), then
-  consolidates only the endgame. A full native rewrite waits until device verification.
+  staging and protocol, not the kernel exploit. The SM-S948U is available per the user;
+  its exact build/Android/OneUI still needs to be recorded for the verified profile.
+- Full clean-room rewrite (user decision): app, engines, and port tooling are rewritten.
+  Keep the upstream binaries as a reference oracle during bring-up and verify each
+  rewritten engine on the SM-S948U before setting `verified`.
 - Shizuku cannot be removed for an unrooted uid 2000 shell; it can only be isolated behind
   a transport interface with an optional local fallback.
 - KernelSU modules are GPL-3.0; bundling them requires source availability/notices. The
@@ -352,16 +366,37 @@ test. Paths are exact.
 - One victim per boot; 98260 has ~7% readback miss and PARKED states; reliability is a
   hardware property, not something the app can fix.
 
-### Questions for the user (answers change the plan)
+### Decisions so far (user answers)
 
-1. Scope: rewrite the app around the existing C engines (recommended, lower risk), or also
-   rewrite/consolidate the native engines and endgame? 
-2. Test device: is the SM-S948U (serial R5GYC5A6K5Y) available for on-device verification,
-   and which build/Android/OneUI does it run? 
-3. Dependencies: switch to AndroidX Compose + Material3 and isolate Shizuku behind a
-   transport (recommended), or keep JetBrains Compose Multiplatform? Should a local/adb
-   fallback shell be supported?
-4. Repo/name/hosting: is `Bots/1root-next` (public) at `/home/bots/Work/1root-next` the
-   right name and host, or do you want a Forgejo repo / private / another name?
-5. CI: local build script + optional Forgejo mirror/runner, or wait for GitHub Actions on
-   the `Bots` account?
+1. Scope: full clean-room rewrite of app, native engines, and port tooling (upstream
+   binaries kept only as a reference oracle during bring-up).
+2. Test device: SM-S948U is available for on-device verification (build/Android/OneUI to
+   be recorded).
+3. Dependencies: still open (AndroidX Compose Material3 + Shizuku isolated vs JetBrains
+   Compose Multiplatform; local/adb fallback).
+4. Repo/host: current `Bots/1root-next` public at `/home/bots/Work/1root-next`; still open
+   if the user wants Forgejo/private/another name.
+5. CI: still open (local build script + Forgejo mirror vs GitHub Actions on the
+   billing-locked `Bots` account).
+
+## 7. GitHub ToS/AUP compliance (do not get banned)
+
+GitHub's Active Malware or Exploits policy explicitly allows dual-use content and posting
+exploits "for research into vulnerabilities, malware, or exploits" with educational value;
+it only restricts content in rare widespread-abuse cases (usually behind authentication).
+Our posture:
+
+- Dual-use local tool, not attack infrastructure/C2/malware CDN; run only on devices you
+  own or have permission to test; disclaimer and no-warranty kept in README/docs.
+- Not "unlawful or promotes unlawful activities": user-owned devices, research/testing
+  framing, no unauthorized access instructions.
+- IP: our code MIT with upstream copyright/credits; KernelSU modules GPL-3.0 with pinned
+  source links, hashes, build instructions and `THIRD_PARTY_NOTICES.md`; no proprietary
+  firmware images committed (port tooling takes a user-supplied `boot.img`); Samsung/Google
+  trademarks disclaimed, no affiliation.
+- No license-key bypass: root is local privilege escalation, not product licensing key
+  generation.
+- Export/trade controls: user responsibility; SHA-256 and ELF patching are not encryption
+  software.
+- Compliance notes live in `docs/SAFETY.md`, `THIRD_PARTY_NOTICES.md`, and `SECURITY.md`;
+  keep them updated whenever binaries or modules land.
