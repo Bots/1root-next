@@ -1,6 +1,6 @@
-# botsOne WeBack
+# WeBack
 
-A root access framework for Android devices. WeBack is built to run multiple exploits,
+A root access framework for Android devices by botsOne. WeBack is built to run multiple exploits,
 CVEs, and proofs of concept (PoCs) against multiple devices, with a profile catalog, a
 method registry, a test ledger, and a verified-claims policy.
 
