@@ -12,6 +12,62 @@ device snapshot, and a Compose Material3 app. The full analysis and plan live in
 [`docs/PLAN.md`](docs/PLAN.md); the test framework plan lives in
 [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md).
 
+## How it works, end to end
+
+WeBack is a pipeline, not a single exploit. Every run follows the same path:
+
+```
+Device snapshot -> Profile match -> Method selection -> Preflight -> Shizuku deploy
+-> Exploit -> KernelSU endgame -> Outcome -> Verification -> Ledger
+```
+
+1. **Snapshot the device.** Read model, device, Android build, SDK, kernel release,
+   kernel version, and fingerprint. The app never guesses.
+2. **Match an exact profile.** Profiles live in `profiles.json`. A profile describes a
+   device and lists its supported methods. No exact match, no run.
+3. **Select a method.** Methods live in `methods.json` as `MethodSpec` entries: id, label,
+   CVE, PoC, runner, required assets, public evidence, and notes. The planner picks the
+   primary method and safe fallbacks.
+4. **Preflight.** Check profile, manager, Shizuku grant, SELinux, tracefs, slabinfo, and
+   `PARKED=1`. Any missing prerequisite disables the run button.
+5. **Deploy through Shizuku.** A shell uid 2000 process stages the assets from the APK
+   into `/data/local/tmp/weback`, then runs the selected runner.
+6. **Run the exploit.** The runner executes the CVE PoC and the shared KernelSU endgame:
+   load the matching module, grant root, install `ksud`, and restore SELinux enforcing.
+7. **Classify the result.** `OutcomeClassifier` turns the log into `ROOTED`, `PARKED`,
+   `FAILED`, or `UNKNOWN`. The UI shows a checklist for exploit finished, `su` usable,
+   SELinux enforcing, and KernelSU module live.
+8. **Verify root.** Run `su -c id` and confirm `uid=0(root)` and `u:r:ksu:s0`. Root is
+   active for this boot only.
+9. **Record the ledger.** Every run writes an outcome record. Only entries promoted after
+   manual confirmation are claimed as verified.
+
+Profiles, methods, assets, and ledger entries are data. The app is a client; the framework
+is shared Kotlin/JVM code; the shell runners are the exploit adapters.
+
+## Designed as a community effort
+
+WeBack is not a botsOne-only project. botsOne is the initial maintainer, but the design is
+open on purpose: a device, exploit, CVE, PoC, profile, symbol table, or verified result
+should be addable without rewriting the app.
+
+- **The app is a client; the data repo is the shared source of truth.**
+  <https://github.com/Bots/weback-data> holds profiles, methods, CVE notes, and PoC notes.
+  The app loads bundled data, then refreshes from that repo.
+- **Add a device without forking.** Add a profile and symbol table, run it, record the
+  outcome. One device is a data entry, not a new app.
+- **Add a method without a new APK.** Register a `MethodSpec`, add its runner/assets, and
+  attach public evidence. The planner and UI pick it up.
+- **Add a result without asking permission.** Run, verify, share the log, and submit a
+  ledger entry. Claims stay honest because only verified entries are promoted.
+- **Public evidence over private claims.** Every method has a CVE/PoC/evidence link; every
+  verified claim has a log and a ledger record.
+- **Contribute through pull requests.** Code, profiles, methods, docs, and test plans are
+  all PRs. Issues and PRs on <https://github.com/Bots/weback> are the coordination point;
+  the testing plan is in [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md).
+- **No gatekeeping by device or exploit.** The goal is a shared place where the next
+  device, method, CVE, or PoC can land without rewriting the framework.
+
 ## What it does
 
 WeBack is a framework, not a single-device app. It knows about devices through profiles,

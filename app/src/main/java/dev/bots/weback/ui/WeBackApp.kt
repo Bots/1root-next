@@ -364,6 +364,8 @@ fun WeBackApp() {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         } else {
+                            HowItWorksCard()
+                            CommunityCard()
                             EnvironmentCard(
                                 shizukuState = shizukuState,
                                 managers = managers,
@@ -461,7 +463,7 @@ private fun SplashScreen(onContinue: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             Text("Why I built this", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(
-                "Rooting felt dead. AI made the research loop fast again. I think rooting can make a comeback, so I built WeBack as a framework for multiple devices, exploits, CVEs, and PoCs. One clear button, readable logs, and a test ledger that only claims what is verified.",
+                "Rooting felt dead. AI made the research loop fast again. I think rooting can make a comeback, so I built WeBack as an open framework for multiple devices, exploits, CVEs, and PoCs. One clear button, readable logs, and a test ledger that only claims what is verified. Built as a community effort: add a device, method, or verified log without rewriting the app.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -1111,6 +1113,56 @@ private fun ProfileCard(match: MatchResult?, verifiedHere: Boolean) {
             )
             is MatchResult.NoMatch -> InfoLine("PROFILE", match.reason)
         }
+    }
+}
+
+@Composable
+private fun HowItWorksCard() {
+    SectionCard(
+        "How it works",
+        subtitle = "One pipeline, many devices and exploits",
+        badge = "PIPELINE",
+        badgeColor = Sky,
+    ) {
+        NumberedStep(1, "Snapshot the device", "Read model, Android build, kernel release, fingerprint. The app never guesses.")
+        NumberedStep(2, "Match an exact profile", "Profiles describe a device and its supported methods. No exact match, no run.")
+        NumberedStep(3, "Select a method", "Methods carry id, CVE, PoC, runner, assets, and public evidence. The planner picks primary and safe fallbacks.")
+        NumberedStep(4, "Preflight", "Check profile, manager, Shizuku, SELinux, tracefs, slabinfo, and PARKED=1. Any missing prerequisite disables the run button.")
+        NumberedStep(5, "Deploy through Shizuku", "A shell uid 2000 process stages assets into /data/local/tmp/weback and runs the selected runner.")
+        NumberedStep(6, "Run the exploit", "The runner executes the CVE PoC and the shared KernelSU endgame: load module, grant root, install ksud, restore SELinux.")
+        NumberedStep(7, "Classify the result", "OutcomeClassifier turns the log into ROOTED, PARKED, FAILED, or UNKNOWN. The UI shows a checklist.")
+        NumberedStep(8, "Verify root", "Run su -c id and confirm uid=0(root) and u:r:ksu:s0. Root is active for this boot only.")
+        NumberedStep(9, "Record the ledger", "Every run records an outcome. Only entries promoted after manual confirmation are claimed as verified.")
+        Text(
+            "Profiles, methods, assets, and ledger entries are data. The app is a client; the framework is shared Kotlin/JVM code; shell runners are exploit adapters.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun CommunityCard() {
+    SectionCard(
+        "Community effort",
+        subtitle = "Add data, not a new app",
+        badge = "OPEN",
+        badgeColor = Mint,
+    ) {
+        Text(
+            "WeBack is not botsOne-only. botsOne is the initial maintainer; the design is open on purpose. The app is a client; the data repo is the shared source of truth at github.com/Bots/weback-data.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        NumberedStep(1, "Add a device", "Add a profile and symbol table, run it, and record the outcome. One device is a data entry, not a new app.")
+        NumberedStep(2, "Add a method", "Register a MethodSpec, add its runner/assets, and attach public evidence. No new APK.")
+        NumberedStep(3, "Add a result", "Run, verify, share the log, and submit a ledger entry. Claims stay honest because only verified entries are promoted.")
+        NumberedStep(4, "Contribute via PRs", "Code, profiles, methods, docs, and test plans are PRs on github.com/Bots/weback. Test plan: docs/TEST_PLAN.md.")
+        Text(
+            "Public evidence over private claims. Every method has a CVE/PoC/evidence link; every verified claim has a log and a ledger record.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
