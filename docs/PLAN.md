@@ -1,6 +1,6 @@
 # WeBack (weback) Plan
 
-Status: planning (phase 0 in progress). Reference app: S26 (`jonrazta89/1Root-S26` tag `v2.2`)
+Status: phase 2 transport merged; phase 3 orchestration in progress. Reference app: S26 (`jonrazta89/1Root-S26` tag `v2.2`)
 (`com.one.root`, versionName 2.2, versionCode 38). This document is the durable plan for
 rebuilding that app "same capability, but better".
 

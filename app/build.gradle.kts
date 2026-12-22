@@ -57,6 +57,10 @@ android {
         checkReleaseBuilds = false
         abortOnError = false
     }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 dependencies {
@@ -76,4 +80,6 @@ dependencies {
     implementation("dev.rikka.shizuku:aidl:13.1.5")
     implementation("dev.rikka.shizuku:shared:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
+
+    testImplementation(kotlin("test-junit"))
 }
