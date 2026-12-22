@@ -2,6 +2,7 @@ package dev.bots.weback.engine
 
 import android.content.Context
 import dev.bots.weback.managers.ManagerDetector
+import dev.bots.weback.managers.SuManagers
 import dev.bots.weback.transport.ShellTransport
 
 object RootRunner {
@@ -17,7 +18,17 @@ object RootRunner {
         )
         if (deploy.stdout.trim() != "OK") return "deploy failed: ${deploy.stderr}"
         val manager = ManagerDetector.installed(context).firstOrNull()?.packageName
-        val env = if (manager != null) "CVE_KSU_MANAGER='$manager' " else ""
+        val env = buildString {
+            if (manager != null) {
+                append("CVE_KSU_MANAGER='$manager' ")
+                SuManagers.uid(context, manager)?.rem(100000)?.let {
+                    append("CVE_KSU_MANAGER_APPID='$it' ")
+                }
+                SuManagers.ksudLib(context, manager)?.let {
+                    append("CVE_KSU_MANAGER_LIB='$it' ")
+                }
+            }
+        }
         val result = transport.exec(
             "${env}CVE_EXPLOIT_MODE='$method' sh $WORK/assets/run.sh",
             180_000,

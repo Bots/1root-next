@@ -82,6 +82,12 @@ fun WeBackApp() {
             )
         }
     }
+    val rootMethod = when (match) {
+        is MatchResult.Match -> match.profile.verifiedMethods.firstOrNull()
+            ?: if ("99491" in match.profile.methods) "99491"
+            else match.profile.methods.firstOrNull() ?: "99491"
+        else -> "99491"
+    }
     val managers = remember { ManagerDetector.installed(context) }
     var shizukuState by remember { mutableStateOf(ShizukuGate.state()) }
     var rootRunning by remember { mutableStateOf(false) }
@@ -166,6 +172,7 @@ fun WeBackApp() {
                 }
             }
             InfoCard("Root") {
+                KeyValue("Method", rootMethod)
                 Button(
                     enabled = !rootRunning,
                     onClick = {
@@ -174,17 +181,17 @@ fun WeBackApp() {
                             shizukuState = ShizukuGate.state()
                         } else {
                             rootRunning = true
-                            rootLog = "deploying and running 99491..."
+                            rootLog = "deploying and running $rootMethod..."
                             Thread {
                                 rootLog = runCatching {
-                                    RootRunner.deployAndRun(context, ShizukuTransport(), "99491")
+                                    RootRunner.deployAndRun(context, ShizukuTransport(), rootMethod)
                                 }.getOrElse { "error: $it" }
                                 rootRunning = false
                             }.start()
                         }
                     },
                 ) {
-                    Text(if (rootRunning) "Running..." else "ROOT (99491)")
+                    Text(if (rootRunning) "Running..." else "ROOT ($rootMethod)")
                 }
                 if (rootLog.isNotEmpty()) {
                     Text(rootLog, style = MaterialTheme.typography.bodySmall)
