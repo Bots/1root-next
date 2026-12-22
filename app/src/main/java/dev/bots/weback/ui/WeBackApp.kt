@@ -285,59 +285,64 @@ fun WeBackApp() {
                     method = selectedMethod,
                     dataSource = dataSource,
                 )
-                NextStepCard(nextStep)
-                WorkflowCard(
-                    device = device,
+                PrimaryActionCard(
+                    nextStep = nextStep,
+                    canRun = canRun,
+                    running = rootRunning,
+                    verified = verifiedForMethod,
+                    liabilityAccepted = liabilityAccepted,
+                    shizukuState = shizukuState,
+                    managers = managers,
+                    onAcceptLiability = { showNovelPrompt = true },
+                    onRequestPermission = {
+                        ShizukuGate.requestPermission()
+                        shizukuState = ShizukuGate.state()
+                    },
+                    onRoot = { showRunConfirm = true },
+                )
+                ReadinessCard(
                     profileId = profileId,
                     shizukuState = shizukuState,
                     managers = managers,
-                    method = selectedMethod,
-                    methodSpec = methodSpec,
                     liabilityAccepted = liabilityAccepted,
-                    preflightClear = preflightClear,
-                    rootRunning = rootRunning,
-                    rootOutcome = rootOutcome,
-                    verifiedForMethod = verifiedForMethod,
-                    ledgerEntries = ledgerEntries,
                 )
+                if (rootLog.isNotEmpty()) {
+                    ResultCard(rootOutcome)
+                }
+                SafetyCard()
+                QuickStartCard()
                 Button(
                     onClick = { showAdvanced = !showAdvanced },
                     shape = RoundedCornerShape(12.dp),
                 ) {
                     Text(if (showAdvanced) "Hide advanced details" else "Show advanced details")
                 }
-                EnvironmentCard(
-                    shizukuState = shizukuState,
-                    managers = managers,
-                    onRequestPermission = {
-                        ShizukuGate.requestPermission()
-                        shizukuState = ShizukuGate.state()
-                    },
-                )
-                RootCard(
-                    verified = verifiedForMethod,
-                    method = selectedMethod,
-                    methods = plannedMethods,
-                    methodSpec = methodSpec,
-                    preflightIssues = preflightIssues,
-                    running = rootRunning,
-                    canRun = canRun,
-                    showAdvanced = showAdvanced,
-                    log = rootLog,
-                    onSelectMethod = { if (!rootRunning) selectedMethod = it },
-                    onShareLog = { shareLog(context, rootLog) },
-                    onRoot = { showRunConfirm = true },
-                )
                 if (showAdvanced) {
+                    EnvironmentCard(
+                        shizukuState = shizukuState,
+                        managers = managers,
+                        onRequestPermission = {
+                            ShizukuGate.requestPermission()
+                            shizukuState = ShizukuGate.state()
+                        },
+                    )
+                    RootCard(
+                        verified = verifiedForMethod,
+                        method = selectedMethod,
+                        methods = plannedMethods,
+                        methodSpec = methodSpec,
+                        preflightIssues = preflightIssues,
+                        running = rootRunning,
+                        showAdvanced = true,
+                        log = rootLog,
+                        onSelectMethod = { if (!rootRunning) selectedMethod = it },
+                        onShareLog = { shareLog(context, rootLog) },
+                    )
                     LedgerCard(
                         entries = ledgerEntries,
                         verifiedHere = verifiedHere,
                         onShare = { shareLedger(context, ledgerEntries) },
                     )
-                }
-                SafetyCard()
-                QuickStartCard()
-                if (showAdvanced) {
                     DeviceCard(device)
                     ProfileCard(match, verifiedHere)
                 }
@@ -455,6 +460,145 @@ private fun HeroCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+@Composable
+private fun PrimaryActionCard(
+    nextStep: String,
+    canRun: Boolean,
+    running: Boolean,
+    verified: Boolean,
+    liabilityAccepted: Boolean,
+    shizukuState: ShizukuState,
+    managers: List<InstalledManager>,
+    onAcceptLiability: () -> Unit,
+    onRequestPermission: () -> Unit,
+    onRoot: () -> Unit,
+) {
+    SectionCard(
+        "Action",
+        subtitle = "Do this next",
+        badge = if (canRun) "READY" else "WAITING",
+        badgeColor = if (canRun) Mint else Amber,
+    ) {
+        Text(
+            nextStep,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+        when {
+            !liabilityAccepted -> Button(
+                onClick = onAcceptLiability,
+                modifier = Modifier.fillMaxWidth().height(54.dp),
+                shape = RoundedCornerShape(16.dp),
+            ) {
+                Text("Accept liability", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            }
+            shizukuState == ShizukuState.NOT_GRANTED -> Button(
+                onClick = onRequestPermission,
+                modifier = Modifier.fillMaxWidth().height(54.dp),
+                shape = RoundedCornerShape(16.dp),
+            ) {
+                Text("Request Shizuku permission", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            }
+            shizukuState == ShizukuState.NOT_RUNNING -> Text(
+                "Start Shizuku first, then come back.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Amber,
+            )
+            managers.isEmpty() -> Text(
+                "Install KernelSU or OneSU manager first.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Amber,
+            )
+            else -> Button(
+                enabled = canRun && !running,
+                modifier = Modifier.fillMaxWidth().height(58.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (verified) Mint else Amber,
+                    contentColor = Color(0xFF04130A),
+                ),
+                onClick = onRoot,
+            ) {
+                Text(
+                    if (running) "Running..."
+                    else if (verified) "ROOT NOW"
+                    else "TEST ROOT NOW",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReadinessCard(
+    profileId: String?,
+    shizukuState: ShizukuState,
+    managers: List<InstalledManager>,
+    liabilityAccepted: Boolean,
+) {
+    val shizukuGranted = shizukuState == ShizukuState.GRANTED
+    val managerReady = managers.isNotEmpty()
+    val profileReady = profileId != null
+    val done = listOf(shizukuGranted, managerReady, profileReady, liabilityAccepted).count { it }
+    SectionCard(
+        "Readiness",
+        subtitle = "What is needed",
+        badge = "$done/4 READY",
+        badgeColor = if (done == 4) Mint else Amber,
+    ) {
+        ChecklistRow(
+            "Shizuku",
+            shizukuGranted,
+            shizukuState.name.replace('_', ' '),
+        )
+        ChecklistRow(
+            "Manager",
+            managerReady,
+            managers.joinToString(", ") { it.label }.ifEmpty { "not installed" },
+        )
+        ChecklistRow(
+            "Profile",
+            profileReady,
+            profileId ?: "no exact match",
+        )
+        ChecklistRow(
+            "Liability",
+            liabilityAccepted,
+            if (liabilityAccepted) "accepted" else "pending",
+        )
+    }
+}
+
+@Composable
+private fun ResultCard(outcome: TestOutcome) {
+    val text = when (outcome) {
+        TestOutcome.ROOTED -> "Root done. Verify with su -c id."
+        TestOutcome.PARKED -> "PARKED=1. Reboot the phone before another run."
+        TestOutcome.FAILED -> "Failed. Open advanced details to see the log."
+        else -> "Running or unknown."
+    }
+    val color = when (outcome) {
+        TestOutcome.ROOTED -> Mint
+        TestOutcome.PARKED -> Amber
+        TestOutcome.FAILED -> Red
+        else -> Sky
+    }
+    SectionCard(
+        "Result",
+        subtitle = "Last run",
+        badge = outcome.id.uppercase(),
+        badgeColor = color,
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 
@@ -727,12 +871,10 @@ private fun RootCard(
     methodSpec: MethodSpec?,
     preflightIssues: List<String>,
     running: Boolean,
-    canRun: Boolean,
     showAdvanced: Boolean,
     log: String,
     onSelectMethod: (String) -> Unit,
     onShareLog: () -> Unit,
-    onRoot: () -> Unit,
 ) {
     SectionCard(
         "Root",
@@ -770,26 +912,6 @@ private fun RootCard(
         )
         if (showAdvanced && preflightIssues.isNotEmpty()) {
             InfoLine("PREFLIGHT", preflightIssues.joinToString("; "), mono = true)
-        }
-        Button(
-            enabled = canRun && !running,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(58.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = if (verified) Mint else Amber,
-                contentColor = Color(0xFF04130A),
-            ),
-            onClick = onRoot,
-        ) {
-            Text(
-                if (running) "Running..."
-                else if (verified) "ROOT NOW"
-                else "TEST ROOT NOW",
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp,
-            )
         }
         if (log.isNotEmpty()) {
             Text(
