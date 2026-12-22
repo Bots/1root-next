@@ -25,14 +25,17 @@ add a device, run it safely, record the result, and promote only confirmed claim
 ## 2. Adding a method (exploit, CVE, PoC)
 
 1. Write the PoC and runner under `assets/` or `native/`.
-2. Add a `MethodSpec` to `MethodRegistry` with id, label, CVE, PoC, runner, and asset
-   requirements.
-3. Add any profile fields or symbol tables the method needs.
-4. Add a framework test for the new method's planning and outcome markers.
-5. Run on a device that owns the bug, record the ledger entry, and promote only after
+2. Search for public evidence that the method works on at least one device before
+   advertising it. Record the evidence URL in the `MethodSpec`.
+3. Add a `MethodSpec` to `MethodRegistry` with id, label, CVE, PoC, runner, asset
+   requirements, and evidence.
+4. Add any profile fields or symbol tables the method needs.
+5. Add a framework test for the new method's planning and outcome markers.
+6. Run on a device that owns the bug, record the ledger entry, and promote only after
    confirmation.
 
-A method is data plus a runner, not a new app.
+A method is data plus a runner, not a new app. Do not advertise a method without public
+evidence or a confirmed run.
 
 ## 3. Adding a device (profile)
 

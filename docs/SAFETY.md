@@ -8,6 +8,12 @@ distribution point.
 
 - Run locally on a device you own or have explicit permission to test.
 - Educational/research/testing use only. No unauthorized access.
+- Novel tester notice: this software may brick your phone, bootloop, panic, or lose data.
+  You are responsible for your device and data; by continuing you release all liability
+  from the authors and maintainers.
+- Precautions: exact profile match, manager installed, Shizuku granted, method evidence,
+  liability accepted, preflight clear, and no parked zombie. Run is disabled until these
+  pass.
 - No warranty. Exploits can panic, bootloop, or lose data. Back up first.
 - One victim per boot. `PARKED=1` means a launcher holds a zombie: do not clean, rerun, or
   reboot in the same boot. Root is not persistent across reboot.
