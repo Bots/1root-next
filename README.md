@@ -4,8 +4,8 @@ A root access framework for Android devices. WeBack is built to run multiple exp
 CVEs, and proofs of concept (PoCs) against multiple devices, with a profile catalog, a
 method registry, a test ledger, and a verified-claims policy.
 
-Current status: verified on SM-S948U (S948USQS7BZL5, method 99491). Other devices and
-methods are experimental and tracked in the test ledger; see [`docs/SCOPE.md`](docs/SCOPE.md).
+Current verified example: SM-S948U (S948USQS7BZL5, method 99491). Other Android devices
+and methods are experimental and tracked in the test ledger; see [`docs/SCOPE.md`](docs/SCOPE.md).
 Gradle 9.7.1 / AGP 9.3.2 / Kotlin 2.4.10. Pure JVM core (catalog, protocol, run policy,
 precheck, journal), reusable framework module, Shizuku transport, manager detection,
 device snapshot, and a Compose Material3 app. The full analysis and plan live in
@@ -25,11 +25,11 @@ Current registered methods:
 - **CVE-2026-99491**: Wacom HID `input_dev` use-after-free. Wacom HID path, preferred when
   a profile lists it. Runner `run.sh`. Evidence:
   <https://github.com/gsmchen/CVE-2026-99491-SAMSUNG-S25-POC>.
-- **CVE-2026-98260 (A55/A56 Defex)**: A55/A56 Defex-aware uid0 path. Runner `run_a55.sh`.
+- **CVE-2026-98260 (Defex-aware)**: Defex-aware uid0 path. Runner `run_a55.sh`.
   Evidence: <https://github.com/minhmc2007/CVE-2026-98260-My-A55>.
-- **CVE-2026-99491 (S25/S24/S23)**: Wacom HID path for S25/S24/S23 family profiles.
+- **CVE-2026-99491 (compat)**: Wacom HID compat path for family profiles.
   Evidence: <https://github.com/gsmchen/CVE-2026-99491-SAMSUNG-S25-POC>.
-- **CVE-2026-98260 (S25/S24)**: POSIX timer path for S25/S24 family profiles. Evidence:
+- **CVE-2026-98260 (compat)**: POSIX timer compat path for family profiles. Evidence:
   <https://github.com/k-o-n-t-o-r/sm-s936b-cve-2026-98260>.
 
 Both paths need an installed KernelSU/OneSU manager and a shell uid 2000 process (Shizuku
@@ -52,9 +52,9 @@ on an unrooted device). Root is not persistent across reboot. One victim per boo
 - **Transparent assets.** Staged assets and KernelSU modules are tracked with SHA-256
   manifests. Logs are readable and shareable. The exploit path and the moving parts should
   be visible, not a black box with root access.
-- **Clean-room and reproducible.** The S26 reference app is used as an oracle during
-  bring-up; the framework is rebuilt with its own orchestration, catalog, protocol, and
-  pinned assets. No untracked binaries in the APK.
+- **Clean-room and reproducible.** A reference app is used as an oracle during bring-up;
+  the framework is rebuilt with its own orchestration, catalog, protocol, and pinned
+  assets. No untracked binaries in the APK.
 - **AI-assisted research.** Agents can read kernel patches, trace CVE call paths, derive
   offsets, generate test harnesses, keep notes, and port profiles across builds. WeBack is
   designed to make that work reusable instead of trapped in one session.
@@ -106,24 +106,24 @@ personal GitHub for now:
   GitHub when the network is available. The hero card shows the active data source
   (`bundled` or `github:Bots/weback-data`).
 
-## Why this is better than the S26 reference app
+## Why this is better than the reference app
 
 - One orchestration and one shared KernelSU endgame instead of two divergent ones
-  (`run.sh`/`root_stage.sh` vs `endgame_s26u.c`); one line protocol, one `ko_patch`.
+  (`run.sh`/`root_stage.sh` vs the reference engine); one line protocol, one `ko_patch`.
 - One profile catalog (`profiles.json`) consumed by Kotlin and shell, replacing the
   duplicated `detectAutoProfile` + giant shell `case`; exact match with model tie-break.
-- Safety: SHA-256 manifest for every staged asset and module on both paths (the S26 reference
+- Safety: SHA-256 manifest for every staged asset and module on both paths (the reference
   98260 path trusts whatever module the manager ships), precheck before run, boot_id journal,
   refuse same-boot rerun after PARKED, never clean a parked launcher.
 - Leaner: AndroidX Compose + Material3 instead of JetBrains Compose Multiplatform, Shizuku
-  isolated behind a transport, R8 minify/shrink, deduped syms, lazy staging. The S26 reference APK
+  isolated behind a transport, R8 minify/shrink, deduped syms, lazy staging. The reference APK
   is 21.3 MB with 18.5 MB uncompressed dex and minify off.
 - Reproducible: modules built from pinned source or tracked with SHA-256, no untracked
-  binaries in the APK, consistent dependency resolution (the S26 reference `deps.lock` contradicts
+  binaries in the APK, consistent dependency resolution (the reference `deps.lock` contradicts
   Maven resolution).
-- Tested: JVM, framework, host C, Python, shell, and Compose UI tests on the emulator (the S26
+- Tested: JVM, framework, host C, Python, shell, and Compose UI tests on the emulator (the
   reference has one source-string test).
-- Port tooling shipped in `tools/port` (S26 reference v2.2 has an empty `tools/` directory).
+- Port tooling shipped in `tools/port` (reference v2.2 has an empty `tools/` directory).
 
 ## Quick start for a noob
 

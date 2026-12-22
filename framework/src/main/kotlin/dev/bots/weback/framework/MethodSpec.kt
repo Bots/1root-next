@@ -53,7 +53,7 @@ object MethodRegistry {
         ),
         MethodSpec(
             id = "98260-a55",
-            label = "POSIX CPU timer UAF (A55/A56 Defex)",
+            label = "POSIX CPU timer UAF (Defex-aware)",
             cve = "CVE-2026-98260",
             poc = "poc_98260_a55",
             runner = "run_a55.sh",
@@ -68,7 +68,7 @@ object MethodRegistry {
         ),
         MethodSpec(
             id = "99491-s25",
-            label = "Wacom HID UAF (S25/S24/S23)",
+            label = "Wacom HID UAF (compat)",
             cve = "CVE-2026-99491",
             poc = "poc_99491_s25",
             runner = "run.sh",
@@ -83,7 +83,7 @@ object MethodRegistry {
         ),
         MethodSpec(
             id = "98260-s25",
-            label = "POSIX CPU timer UAF (S25/S24)",
+            label = "POSIX CPU timer UAF (compat)",
             cve = "CVE-2026-98260",
             poc = "poc_98260_s25",
             runner = "run.sh",
