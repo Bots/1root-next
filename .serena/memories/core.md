@@ -22,7 +22,7 @@ Repo: `/home/bots/Work/weback`, remote `https://github.com/Bots/weback.git`, def
 - Profile match is exact `uname -r`; shared releases (e.g. `6.1.162-android14-11` for SM-A556E / SM-S926B) tie-break on `ro.product.model` / `ro.product.device`.
 - Both exploit paths need a shell uid 2000 process (Shizuku on an unrooted device) and an installed KernelSU/OneSU manager.
 - KernelSU module SHA-256 must be pinned and verified before load (the 98260 path currently does not; fix it).
-- Status: phase 1 catalog on branch feat/catalog (stacked on phase 0): assets/profiles.json has 43 profiles (98260=43, 99491=39, verified=16), 71 deduped syms files with manifest.json, generator tools/catalog/gen_catalog.py; core tests pass and debug APK shows [OK] 43 profiles on emulator AVD weback-test. Transport, engines, port tooling pending.
+- Status: phase 2 transport on branch feat/transport (stacked on feat/catalog): Shizuku 13.1.5 api/aidl/shared/provider behind ShellTransport (ShizukuGate + RemoteProcess wrapper), ManagerDetector, DeviceSnapshotReader with /proc/version parser + uname fallback; verified on emulator AVD weback-test and physical SM-S948U (profile S948USQS7BZL5 exact match, KernelSU manager detected, Shizuku not running). Phase 1 catalog: assets/profiles.json 43 profiles (98260=43, 99491=39, verified=16), 71 deduped syms + manifest.json, generator tools/catalog/gen_catalog.py.
 
 ## References
 
