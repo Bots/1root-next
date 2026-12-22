@@ -163,8 +163,10 @@ fun WeBackApp() {
     var shizukuState by remember { mutableStateOf(ShizukuGate.state()) }
     var rootRunning by remember { mutableStateOf(false) }
     var rootLog by remember { mutableStateOf("") }
-    var liabilityAccepted by remember { mutableStateOf(verifiedHere) }
-    var showNovelPrompt by remember { mutableStateOf(!verifiedHere) }
+    var liabilityAccepted by remember { mutableStateOf(false) }
+    var showNovelPrompt by remember { mutableStateOf(true) }
+    var showAdvanced by remember { mutableStateOf(false) }
+    var showRunConfirm by remember { mutableStateOf(false) }
     val rootOutcome = OutcomeClassifier.classify(rootLog)
     val methodSpec = methodCatalog.byId(selectedMethod)
     val target = DeviceTarget(
@@ -200,6 +202,54 @@ fun WeBackApp() {
         rootOutcome == TestOutcome.PARKED -> "PARKED=1. Reboot the phone before another run."
         rootOutcome == TestOutcome.ROOTED -> "Root done. Verify with su -c id and share the log."
         else -> "Tap ROOT NOW and wait for the log."
+    }
+    val performRoot: () -> Unit = {
+        val state = ShizukuGate.state()
+        shizukuState = state
+        when (state) {
+            ShizukuState.NOT_RUNNING -> {
+                rootLog = "Shizuku is not running. Start Shizuku first, then tap ROOT NOW again."
+            }
+            ShizukuState.NOT_GRANTED -> {
+                ShizukuGate.requestPermission()
+                shizukuState = ShizukuGate.state()
+                rootLog = "Shizuku permission requested. Grant it, then tap ROOT NOW again."
+            }
+            ShizukuState.GRANTED -> {
+                rootRunning = true
+                rootLog = "deploying and running $selectedMethod..."
+                Thread {
+                    val log = runCatching {
+                        RootRunner.deployAndRun(
+                            context,
+                            ShizukuTransport(),
+                            selectedMethod,
+                            methodSpec?.runner ?: "run.sh",
+                            methodSpec?.engineMode() ?: selectedMethod,
+                        )
+                    }.getOrElse { "error: $it" }
+                    rootLog = log
+                    val outcome = OutcomeClassifier.classify(log).id
+                    if (outcome != "unknown") {
+                        ledger.record(
+                            LedgerEntry(
+                                model = device.model,
+                                device = device.device,
+                                kernelRelease = device.kernelRelease,
+                                profileId = profileId,
+                                method = selectedMethod,
+                                outcome = outcome,
+                                verified = false,
+                                timestamp = System.currentTimeMillis(),
+                                note = OutcomeClassifier.failureReason(log),
+                            )
+                        )
+                        ledgerEntries = ledger.load()
+                    }
+                    rootRunning = false
+                }.start()
+            }
+        }
     }
 
     DisposableEffect(Unit) {
@@ -250,6 +300,12 @@ fun WeBackApp() {
                     verifiedForMethod = verifiedForMethod,
                     ledgerEntries = ledgerEntries,
                 )
+                Button(
+                    onClick = { showAdvanced = !showAdvanced },
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Text(if (showAdvanced) "Hide advanced details" else "Show advanced details")
+                }
                 EnvironmentCard(
                     shizukuState = shizukuState,
                     managers = managers,
@@ -266,67 +322,25 @@ fun WeBackApp() {
                     preflightIssues = preflightIssues,
                     running = rootRunning,
                     canRun = canRun,
+                    showAdvanced = showAdvanced,
                     log = rootLog,
                     onSelectMethod = { if (!rootRunning) selectedMethod = it },
                     onShareLog = { shareLog(context, rootLog) },
-                    onRoot = {
-                        val state = ShizukuGate.state()
-                        shizukuState = state
-                        when (state) {
-                            ShizukuState.NOT_RUNNING -> {
-                                rootLog = "Shizuku is not running. Start Shizuku first, then tap ROOT again."
-                            }
-                            ShizukuState.NOT_GRANTED -> {
-                                ShizukuGate.requestPermission()
-                                shizukuState = ShizukuGate.state()
-                                rootLog = "Shizuku permission requested. Grant it, then tap ROOT again."
-                            }
-                            ShizukuState.GRANTED -> {
-                                rootRunning = true
-                                rootLog = "deploying and running $selectedMethod..."
-                                Thread {
-                                    val log = runCatching {
-                                        RootRunner.deployAndRun(
-                                            context,
-                                            ShizukuTransport(),
-                                            selectedMethod,
-                                            methodSpec?.runner ?: "run.sh",
-                                            methodSpec?.engineMode() ?: selectedMethod,
-                                        )
-                                    }.getOrElse { "error: $it" }
-                                    rootLog = log
-                                    val outcome = OutcomeClassifier.classify(log).id
-                                    if (outcome != "unknown") {
-                                        ledger.record(
-                                            LedgerEntry(
-                                                model = device.model,
-                                                device = device.device,
-                                                kernelRelease = device.kernelRelease,
-                                                profileId = profileId,
-                                                method = selectedMethod,
-                                                outcome = outcome,
-                                                verified = false,
-                                                timestamp = System.currentTimeMillis(),
-                                                note = OutcomeClassifier.failureReason(log),
-                                            )
-                                        )
-                                        ledgerEntries = ledger.load()
-                                    }
-                                    rootRunning = false
-                                }.start()
-                            }
-                        }
-                    },
+                    onRoot = { showRunConfirm = true },
                 )
-                LedgerCard(
-                    entries = ledgerEntries,
-                    verifiedHere = verifiedHere,
-                    onShare = { shareLedger(context, ledgerEntries) },
-                )
+                if (showAdvanced) {
+                    LedgerCard(
+                        entries = ledgerEntries,
+                        verifiedHere = verifiedHere,
+                        onShare = { shareLedger(context, ledgerEntries) },
+                    )
+                }
                 SafetyCard()
                 QuickStartCard()
-                DeviceCard(device)
-                ProfileCard(match, verifiedHere)
+                if (showAdvanced) {
+                    DeviceCard(device)
+                    ProfileCard(match, verifiedHere)
+                }
                 Spacer(Modifier.height(10.dp))
             }
             if (showNovelPrompt) {
@@ -338,7 +352,9 @@ fun WeBackApp() {
                             "You are a novel tester. This software may brick your phone, " +
                                 "bootloop, panic, or lose data. You are responsible for your " +
                                 "device and data. By continuing you release all liability from " +
-                                "the authors and maintainers.",
+                                "the authors and maintainers. Dual-use research software: run " +
+                                "only on devices you own or have permission to test. One victim " +
+                                "per boot. Root is not persistent across reboot.",
                         )
                     },
                     confirmButton = {
@@ -347,6 +363,35 @@ fun WeBackApp() {
                             showNovelPrompt = false
                         }) {
                             Text("I understand, release liability")
+                        }
+                    },
+                )
+            }
+            if (showRunConfirm) {
+                AlertDialog(
+                    onDismissRequest = { showRunConfirm = false },
+                    title = { Text("Liability and run confirmation") },
+                    text = {
+                        Text(
+                            "Device ${device.model}. Method ${selectedMethod}. " +
+                                "This may brick your phone, bootloop, panic, or lose data. " +
+                                "You are responsible for your device and data. By continuing " +
+                                "you release all liability from the authors and maintainers. " +
+                                "One victim per boot. Root is not persistent across reboot.",
+                        )
+                    },
+                    confirmButton = {
+                        Button(onClick = {
+                            showRunConfirm = false
+                            liabilityAccepted = true
+                            performRoot()
+                        }) {
+                            Text("I accept and run now")
+                        }
+                    },
+                    dismissButton = {
+                        Button(onClick = { showRunConfirm = false }) {
+                            Text("Cancel")
                         }
                     },
                 )
@@ -683,6 +728,7 @@ private fun RootCard(
     preflightIssues: List<String>,
     running: Boolean,
     canRun: Boolean,
+    showAdvanced: Boolean,
     log: String,
     onSelectMethod: (String) -> Unit,
     onShareLog: () -> Unit,
@@ -694,23 +740,25 @@ private fun RootCard(
         badge = if (verified) "VERIFIED" else "EXPERIMENTAL",
         badgeColor = if (verified) Mint else Amber,
     ) {
-        InfoLine("METHOD", method, mono = true)
-        methodSpec?.let {
-            InfoLine("LABEL", it.label)
-            InfoLine("CVE", it.cve ?: "unknown", mono = true)
-            InfoLine("POC", it.poc ?: "unknown", mono = true)
-            InfoLine("METHOD STATUS", if (it.verified) "PUBLICLY VERIFIED" else "UNTESTED", mono = true)
-            it.evidence?.let { evidence -> InfoLine("EVIDENCE", evidence, mono = true) }
-        }
-        if (methods.size > 1) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                methods.forEach { id ->
-                    MethodSelectorChip(
-                        label = id,
-                        active = id == method,
-                        enabled = !running,
-                        onClick = { onSelectMethod(id) },
-                    )
+        if (showAdvanced) {
+            InfoLine("METHOD", method, mono = true)
+            methodSpec?.let {
+                InfoLine("LABEL", it.label)
+                InfoLine("CVE", it.cve ?: "unknown", mono = true)
+                InfoLine("POC", it.poc ?: "unknown", mono = true)
+                InfoLine("METHOD STATUS", if (it.verified) "PUBLICLY VERIFIED" else "UNTESTED", mono = true)
+                it.evidence?.let { evidence -> InfoLine("EVIDENCE", evidence, mono = true) }
+            }
+            if (methods.size > 1) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    methods.forEach { id ->
+                        MethodSelectorChip(
+                            label = id,
+                            active = id == method,
+                            enabled = !running,
+                            onClick = { onSelectMethod(id) },
+                        )
+                    }
                 }
             }
         }
@@ -720,7 +768,7 @@ private fun RootCard(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (preflightIssues.isNotEmpty()) {
+        if (showAdvanced && preflightIssues.isNotEmpty()) {
             InfoLine("PREFLIGHT", preflightIssues.joinToString("; "), mono = true)
         }
         Button(
@@ -755,11 +803,13 @@ private fun RootCard(
                     .border(1.dp, Color(0x18FFFFFF), RoundedCornerShape(14.dp))
                     .padding(12.dp),
             )
-            Button(
-                onClick = onShareLog,
-                shape = RoundedCornerShape(12.dp),
-            ) {
-                Text("Share log")
+            if (showAdvanced) {
+                Button(
+                    onClick = onShareLog,
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Text("Share log")
+                }
             }
         }
     }

@@ -162,15 +162,19 @@ The run button is disabled until the precautions pass.
 
 ## Novel tester prompt
 
-A novel tester sees this prompt before the first run:
+A liability modal appears before any run on every device, verified or not. The run button
+stays disabled until the tester accepts it.
 
 > **Novel tester notice**
 >
 > You are a novel tester. This software may brick your phone, bootloop, panic, or lose
 > data. You are responsible for your device and data. By continuing you release all
-> liability from the authors and maintainers.
+> liability from the authors and maintainers. Dual-use research software: run only on
+> devices you own or have permission to test. One victim per boot. Root is not persistent
+> across reboot.
 
-The run button stays disabled until the tester accepts it.
+A second confirmation modal repeats the liability text immediately before the run and
+requires "I accept and run now" before any system change.
 
 ## Safety and intended use
 
