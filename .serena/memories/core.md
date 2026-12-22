@@ -12,8 +12,8 @@ Repo: `/home/bots/Work/1root-next`, remote `https://github.com/Bots/1root-next.g
 ## Decisions (user answers)
 
 - Full clean-room rewrite: app, native engines, and port tooling all rewritten; upstream binaries kept only as a reference oracle during bring-up.
-- SM-S948U is available for on-device verification (build/Android/OneUI still to be recorded).
-- UI/deps, repo host, and CI still open (see PLAN section 6).
+- Test device SM-S948U (serial R5GYC5A6K5Y) attached: Android 17, display CP2A.260605.016.S948USQS7BZL5, kernel 6.12.69-android16-6-p84ec37b-abogkiS948USQS7BZL5-4k (release S948USQS7BZL5, not in upstream v2.2 profiles), Shizuku + me.weishu.kernelsu installed.
+- UI/deps, repo host, and CI still open (see PLAN section 6); working default: AndroidX Compose Material3, public Bots/1root-next, local build script gate.
 
 ## Invariants
 
@@ -22,7 +22,7 @@ Repo: `/home/bots/Work/1root-next`, remote `https://github.com/Bots/1root-next.g
 - Profile match is exact `uname -r`; shared releases (e.g. `6.1.162-android14-11` for SM-A556E / SM-S926B) tie-break on `ro.product.model` / `ro.product.device`.
 - Both exploit paths need a shell uid 2000 process (Shizuku on an unrooted device) and an installed KernelSU/OneSU manager.
 - KernelSU module SHA-256 must be pinned and verified before load (the 98260 path currently does not; fix it).
-- Status: planning. No app code yet; phase 0 scaffold is PR #1, compliance docs are PR #2.
+- Status: phase 0 scaffold on branch feat/phase0-gradle-core (Gradle 9.7.1 / AGP 9.3.2 / Kotlin 2.4.10, core catalog+protocol+run policy with JVM tests, minimal Compose Material3 app); core tests pass and debug APK runs on emulator AVD rootnext-test. Catalog, transport, engines, port tooling pending.
 
 ## References
 
