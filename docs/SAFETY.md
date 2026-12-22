@@ -1,8 +1,8 @@
 # Safety, intended use, and compliance
 
-This repository is a dual-use security research tool: a local Android root app for a
-specific Samsung Galaxy build. It is not an attack service, command-and-control server, or
-malware distribution point.
+This repository is a dual-use security research tool: a local root access framework for
+Android devices. It is not an attack service, command-and-control server, or malware
+distribution point.
 
 ## Intended use
 

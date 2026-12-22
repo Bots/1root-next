@@ -1,7 +1,7 @@
 # Security and responsible use
 
-This repository contains dual-use exploit research for a specific Samsung Galaxy kernel
-build. It is a local root tool, not an attack service.
+This repository contains dual-use exploit research for Android kernel builds. It is a
+local root framework, not an attack service.
 
 - Use only on devices you own or have explicit permission to test.
 - No warranty; back up first. One victim per boot; `PARKED=1` means do not clean, rerun, or
