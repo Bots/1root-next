@@ -1,9 +1,12 @@
 package dev.bots.weback.core
 
+import kotlinx.serialization.Serializable
+
 enum class RunState {
     IDLE, PRECHECK, DEPLOY, RUNNING, ROOTED, PARKED, FAILED, CLEANED
 }
 
+@Serializable
 data class RunJournalEntry(
     val bootId: String,
     val profileId: String,

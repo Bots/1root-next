@@ -5,9 +5,10 @@ Samsung Galaxy root app rebuilt around the same two exploits as
 architecture, fewer and leaner dependencies, unified orchestration, a verified profile
 catalog, and real tests.
 
-Status: phase 0 scaffold. Gradle 9.7.1 / AGP 9.3.2 / Kotlin 2.4.10, pure JVM core
-(catalog, protocol, run policy) with tests, and a minimal Compose Material3 app. The full
-analysis and plan live in [`docs/PLAN.md`](docs/PLAN.md).
+Status: phase 2 transport merged. Gradle 9.7.1 / AGP 9.3.2 / Kotlin 2.4.10, pure JVM core
+(catalog, protocol, run policy, precheck, journal), Shizuku transport, manager detection,
+device snapshot, and a minimal Compose Material3 app. The full analysis and plan live in
+[`docs/PLAN.md`](docs/PLAN.md).
 
 ## What it does
 
