@@ -1,0 +1,41 @@
+# Gradle / Android
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
+*.dex
+*.idsig
+*.keystore
+*.jks
+
+# native build output
+native/build/
+*.o
+*.so
+*.ko
+!assets/modules/*.ko
+
+# python tooling
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# runtime artifacts
+logs/
+out/
+dump/
+input/
+
+# Serena local cache (Serena writes .serena/.gitignore too)
+.serena/cache/
+.serena/project.local.yml
+
+# Hermes ephemeral plans
+.hermes/
+
+# editor / OS
+.DS_Store
+*.swp
+*~
