@@ -165,8 +165,6 @@ fun WeBackApp() {
     var shizukuState by remember { mutableStateOf(ShizukuGate.state()) }
     var rootRunning by remember { mutableStateOf(false) }
     var rootLog by remember { mutableStateOf("") }
-    var liabilityAccepted by remember { mutableStateOf(false) }
-    var showNovelPrompt by remember { mutableStateOf(true) }
     var tabIndex by remember { mutableStateOf(0) }
     var showRunConfirm by remember { mutableStateOf(false) }
     val rootOutcome = OutcomeClassifier.classify(rootLog)
@@ -185,24 +183,22 @@ fun WeBackApp() {
     )
     val preflightIssues = methodSpec?.let { RootFramework.preflight(target, it) }.orEmpty()
     val preflightClear = preflightIssues.isEmpty() && rootOutcome != TestOutcome.PARKED
-    val canRun = liabilityAccepted &&
-        profileId != null &&
+    val canRun = profileId != null &&
         managers.isNotEmpty() &&
         shizukuState == ShizukuState.GRANTED &&
         methodSpec?.verified == true &&
         preflightClear
     val nextStep = when {
-        !liabilityAccepted -> "Accept the novel tester notice to continue."
         rootRunning -> "Running. Wait for the log to finish."
         shizukuState == ShizukuState.NOT_RUNNING ->
-            "Start Shizuku, then tap Request Shizuku permission."
+            "Start Shizuku, then request permission."
         shizukuState == ShizukuState.NOT_GRANTED ->
             "Tap Request Shizuku permission and allow it."
         managers.isEmpty() -> "Install KernelSU or OneSU manager first."
-        profileId == null -> "No exact profile match. Do not run until a profile matches."
+        profileId == null -> "No exact profile match. Do not run yet."
         methodSpec?.verified != true -> "Select a method with public evidence."
         rootOutcome == TestOutcome.PARKED -> "PARKED=1. Reboot the phone before another run."
-        rootOutcome == TestOutcome.ROOTED -> "Root done. Verify with su -c id and share the log."
+        rootOutcome == TestOutcome.ROOTED -> "Root done. Verify with su -c id."
         else -> "Tap ROOT NOW and wait for the log."
     }
     val performRoot: () -> Unit = {
@@ -286,7 +282,7 @@ fun WeBackApp() {
                     Tab(
                         selected = tabIndex == 1,
                         onClick = { tabIndex = 1 },
-                        text = { Text("Advanced") },
+                        text = { Text("Details") },
                     )
                 }
                 Box(
@@ -297,7 +293,7 @@ fun WeBackApp() {
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         if (tabIndex == 0) {
-                            HeroCard(
+                            HeaderCard(
                                 verified = verifiedHere,
                                 model = device.model,
                                 profileId = profileId,
@@ -309,27 +305,23 @@ fun WeBackApp() {
                                 canRun = canRun,
                                 running = rootRunning,
                                 verified = verifiedForMethod,
-                                liabilityAccepted = liabilityAccepted,
                                 shizukuState = shizukuState,
                                 managers = managers,
-                                onAcceptLiability = { showNovelPrompt = true },
+                                profileId = profileId,
                                 onRequestPermission = {
                                     ShizukuGate.requestPermission()
                                     shizukuState = ShizukuGate.state()
                                 },
                                 onRoot = { showRunConfirm = true },
                             )
-                            ReadinessCard(
-                                profileId = profileId,
-                                shizukuState = shizukuState,
-                                managers = managers,
-                                liabilityAccepted = liabilityAccepted,
-                            )
                             if (rootLog.isNotEmpty()) {
                                 ResultCard(rootOutcome)
                             }
-                            SafetyCard()
-                            QuickStartCard()
+                            Text(
+                                "May brick your phone. One victim per boot. Root is not persistent.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         } else {
                             EnvironmentCard(
                                 shizukuState = shizukuState,
@@ -363,34 +355,10 @@ fun WeBackApp() {
                     }
                 }
             }
-            if (showNovelPrompt) {
-                AlertDialog(
-                    onDismissRequest = { },
-                    title = { Text("Novel tester notice") },
-                    text = {
-                        Text(
-                            "You are a novel tester. This software may brick your phone, " +
-                                "bootloop, panic, or lose data. You are responsible for your " +
-                                "device and data. By continuing you release all liability from " +
-                                "the authors and maintainers. Dual-use research software: run " +
-                                "only on devices you own or have permission to test. One victim " +
-                                "per boot. Root is not persistent across reboot.",
-                        )
-                    },
-                    confirmButton = {
-                        Button(onClick = {
-                            liabilityAccepted = true
-                            showNovelPrompt = false
-                        }) {
-                            Text("I understand, release liability")
-                        }
-                    },
-                )
-            }
             if (showRunConfirm) {
                 AlertDialog(
                     onDismissRequest = { showRunConfirm = false },
-                    title = { Text("Liability and run confirmation") },
+                    title = { Text("Before you root") },
                     text = {
                         Text(
                             "Device ${device.model}. Method ${selectedMethod}. " +
@@ -403,7 +371,6 @@ fun WeBackApp() {
                     confirmButton = {
                         Button(onClick = {
                             showRunConfirm = false
-                            liabilityAccepted = true
                             performRoot()
                         }) {
                             Text("I accept and run now")
@@ -416,6 +383,59 @@ fun WeBackApp() {
                     },
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun HeaderCard(
+    verified: Boolean,
+    model: String,
+    profileId: String?,
+    method: String,
+    dataSource: String,
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, Color(0x18FFFFFF), RoundedCornerShape(18.dp)),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("WeBack", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        "by botsOne",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                StatusPill(
+                    if (verified) "VERIFIED" else "UNTESTED",
+                    if (verified) Mint else Amber,
+                )
+            }
+            Text(
+                "$model  ${profileId ?: "no profile"}",
+                style = MaterialTheme.typography.labelSmall,
+                fontFamily = FontFamily.Monospace,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                "method $method  data $dataSource",
+                style = MaterialTheme.typography.labelSmall,
+                fontFamily = FontFamily.Monospace,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -489,16 +509,15 @@ private fun PrimaryActionCard(
     canRun: Boolean,
     running: Boolean,
     verified: Boolean,
-    liabilityAccepted: Boolean,
     shizukuState: ShizukuState,
     managers: List<InstalledManager>,
-    onAcceptLiability: () -> Unit,
+    profileId: String?,
     onRequestPermission: () -> Unit,
     onRoot: () -> Unit,
 ) {
     SectionCard(
-        "Action",
-        subtitle = "Do this next",
+        "Root",
+        subtitle = "One tap",
         badge = if (canRun) "READY" else "WAITING",
         badgeColor = if (canRun) Mint else Amber,
     ) {
@@ -508,13 +527,6 @@ private fun PrimaryActionCard(
             fontWeight = FontWeight.SemiBold,
         )
         when {
-            !liabilityAccepted -> Button(
-                onClick = onAcceptLiability,
-                modifier = Modifier.fillMaxWidth().height(54.dp),
-                shape = RoundedCornerShape(16.dp),
-            ) {
-                Text("Accept liability", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            }
             shizukuState == ShizukuState.NOT_GRANTED -> Button(
                 onClick = onRequestPermission,
                 modifier = Modifier.fillMaxWidth().height(54.dp),
@@ -532,10 +544,15 @@ private fun PrimaryActionCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = Amber,
             )
+            profileId == null -> Text(
+                "No exact profile match. Do not run yet.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Amber,
+            )
             else -> Button(
                 enabled = canRun && !running,
-                modifier = Modifier.fillMaxWidth().height(58.dp),
-                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth().height(64.dp),
+                shape = RoundedCornerShape(18.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (verified) Mint else Amber,
                     contentColor = Color(0xFF04130A),
@@ -547,7 +564,7 @@ private fun PrimaryActionCard(
                     else if (verified) "ROOT NOW"
                     else "TEST ROOT NOW",
                     fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
+                    fontSize = 17.sp,
                 )
             }
         }
