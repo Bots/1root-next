@@ -7,15 +7,18 @@ import kotlinx.serialization.json.Json
 data class Profile(
     val id: String,
     val release: String,
+    val version: String? = null,
     val models: List<String> = emptyList(),
+    val family: String? = null,
     val android: String? = null,
     val oneui: String? = null,
     val beta: String? = null,
     val verified: Boolean = false,
+    val verifiedMethods: List<String> = emptyList(),
     val methods: List<String> = emptyList(),
-    val syms: String? = null,
-    val module: String? = null,
-    val family: String? = null,
+    val syms: Map<String, String> = emptyMap(),
+    val module: Map<String, String> = emptyMap(),
+    val note: String? = null,
     val tablet: Boolean = false,
 )
 
@@ -42,7 +45,7 @@ sealed interface MatchResult {
 
 class ProfileMatcher(private val catalog: ProfileCatalog) {
 
-    fun match(release: String, model: String?, device: String?): MatchResult {
+    fun match(release: String, model: String?, device: String?, version: String? = null): MatchResult {
         val wanted = release.trim()
         if (wanted.isEmpty()) return MatchResult.NoMatch("empty kernel release")
         val candidates = catalog.profiles.filter { it.release.trim() == wanted }
@@ -52,7 +55,16 @@ class ProfileMatcher(private val catalog: ProfileCatalog) {
         if (candidates.size == 1) {
             return MatchResult.Match(candidates.single(), "exact release")
         }
-        val byModel = candidates.filter { profile ->
+        val byVersion = if (version != null) {
+            candidates.filter { profile -> profile.version != null && version.contains(profile.version) }
+        } else {
+            emptyList()
+        }
+        if (byVersion.size == 1) {
+            return MatchResult.Match(byVersion.single(), "release + version tie-break")
+        }
+        val pool = if (byVersion.isNotEmpty()) byVersion else candidates
+        val byModel = pool.filter { profile ->
             profile.models.any { token ->
                 matchesModel(token, model) || matchesModel(token, device)
             }

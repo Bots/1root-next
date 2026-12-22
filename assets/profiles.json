@@ -1,0 +1,1234 @@
+{
+  "schema": 1,
+  "profiles": [
+    {
+      "id": "S9110ZHS8GZK4",
+      "release": "5.15.197-android13-8-34343818-abS9110ZHS8GZK4",
+      "version": null,
+      "models": [
+        "SM-S9110"
+      ],
+      "family": "S23",
+      "android": "Android 13",
+      "oneui": null,
+      "beta": null,
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/S9110ZHS8GZK4.ko-syms.txt",
+        "98260": "syms/5.15.197-android13-8-34343818-abS9110ZHS8GZK4.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": "[!] EXPERIMENTAL/UNVERIFIED (5.15). May panic/fail.",
+      "tablet": false
+    },
+    {
+      "id": "S926BXXSJEZK1",
+      "release": "6.1.162-android14-11",
+      "version": "#1 SMP PREEMPT Mon Dec  7 05:40:56 UTC 2026",
+      "models": [
+        "SM-S926B"
+      ],
+      "family": "S24+",
+      "android": "Android 14",
+      "oneui": "One UI 9.0",
+      "beta": null,
+      "verified": true,
+      "verifiedMethods": [
+        "99491"
+      ],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/S926BXXSJEZK1.ko-syms.txt",
+        "98260": "syms/6.1.162-android14-11.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module_6.1.bin"
+      },
+      "note": null,
+      "tablet": false
+    },
+    {
+      "id": "SM-A556E",
+      "release": "6.1.162-android14-11",
+      "version": "#1 SMP PREEMPT Fri Oct  3 09:30:15 UTC 2025",
+      "models": [
+        "SM-A556E"
+      ],
+      "family": "A55 / GKI",
+      "android": "Android 14",
+      "oneui": null,
+      "beta": null,
+      "verified": true,
+      "verifiedMethods": [
+        "98260"
+      ],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/SM-A556E.ko-syms.txt",
+        "98260": "syms/6.1.162-android14-11.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module_6.1.bin"
+      },
+      "note": null,
+      "tablet": false
+    },
+    {
+      "id": "SM-A566B",
+      "release": "6.1.162-android14-11",
+      "version": "#1 SMP PREEMPT Fri Oct  9 05:31:23 UTC 2026",
+      "models": [
+        "SM-A566B"
+      ],
+      "family": "A56 GKI",
+      "android": "Android 14",
+      "oneui": null,
+      "beta": null,
+      "verified": true,
+      "verifiedMethods": [
+        "98260"
+      ],
+      "methods": [
+        "98260"
+      ],
+      "syms": {
+        "98260": "syms/6.1.162-android14-11.txt"
+      },
+      "module": {
+        "98260": "manager"
+      },
+      "note": null,
+      "tablet": false
+    },
+    {
+      "id": "S921USQS6EZK1",
+      "release": "6.1.162-android14-11-34343818-abS921USQS6EZK1",
+      "version": null,
+      "models": [
+        "SM-S921U"
+      ],
+      "family": "S24",
+      "android": "Android 14 (One UI 6.1)",
+      "oneui": null,
+      "beta": null,
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/S921USQS6EZK1.ko-syms.txt",
+        "98260": "syms/6.1.162-android14-11-34343818-abS921USQS6EZK1.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module_6.1.bin"
+      },
+      "note": "[!] UNVERIFIED (6.1.162). May fail/panic.",
+      "tablet": false
+    },
+    {
+      "id": "S921USQU6EZIF",
+      "release": "6.1.162-android14-11-34343818-abS921USQU6EZIF",
+      "version": null,
+      "models": [
+        "SM-S921U"
+      ],
+      "family": "S24",
+      "android": "Android 14 (One UI 6.1)",
+      "oneui": null,
+      "beta": null,
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/S921USQU6EZIF.ko-syms.txt",
+        "98260": "syms/6.1.162-android14-11-34343818-abS921USQU6EZIF.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module_6.1.bin"
+      },
+      "note": "[!] UNVERIFIED (6.1.162). May fail/panic.",
+      "tablet": false
+    },
+    {
+      "id": "S928BXXS6EZK1",
+      "release": "6.1.162-android14-11-34343818-abS928BXXS6EZK1",
+      "version": null,
+      "models": [
+        "SM-S928B"
+      ],
+      "family": "S24 Ultra",
+      "android": "Android 14",
+      "oneui": null,
+      "beta": null,
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/S928BXXS6EZK1.ko-syms.txt",
+        "98260": "syms/6.1.162-android14-11-34343818-abS928BXXS6EZK1.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module_6.1.bin"
+      },
+      "note": null,
+      "tablet": false
+    },
+    {
+      "id": "S928BXXU6EZIF",
+      "release": "6.1.162-android14-11-34343818-abS928BXXU6EZIF",
+      "version": null,
+      "models": [
+        "SM-S928B"
+      ],
+      "family": "S24 Ultra",
+      "android": "Android 14",
+      "oneui": null,
+      "beta": null,
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/S928BXXU6EZIF.ko-syms.txt",
+        "98260": "syms/6.1.162-android14-11-34343818-abS928BXXU6EZIF.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module_6.1.bin"
+      },
+      "note": null,
+      "tablet": false
+    },
+    {
+      "id": "X230XXS8CZL2",
+      "release": "6.1.162-android14-11-abX230XXS8CZL2",
+      "version": null,
+      "models": [
+        "SM-X230"
+      ],
+      "family": "Tab A11+",
+      "android": "Android 14",
+      "oneui": null,
+      "beta": null,
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/X230XXS8CZL2.ko-syms.txt",
+        "98260": "syms/6.1.162-android14-11-abX230XXS8CZL2.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module_6.1.bin"
+      },
+      "note": null,
+      "tablet": true
+    },
+    {
+      "id": "X920XXSBEZK3",
+      "release": "6.1.162-android14-11-abX920XXSBEZK3",
+      "version": null,
+      "models": [
+        "SM-X920"
+      ],
+      "family": "Tab S10 Ultra",
+      "android": "Android 14",
+      "oneui": null,
+      "beta": null,
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/X920XXSBEZK3.ko-syms.txt",
+        "98260": "syms/6.1.162-android14-11-abX920XXSBEZK3.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module_6.1.bin"
+      },
+      "note": null,
+      "tablet": true
+    },
+    {
+      "id": "481467632",
+      "release": "6.12.38-android16-5-gfde7767f6ef6-abogki481467632-4k",
+      "version": null,
+      "models": [
+        "SM-S948"
+      ],
+      "family": "S26 Ultra",
+      "android": "Android 16",
+      "oneui": null,
+      "beta": null,
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260"
+      ],
+      "syms": {
+        "98260": "syms/6.12.38-android16-5-gfde7767f6ef6-abogki481467632-4k.txt"
+      },
+      "module": {
+        "98260": "manager"
+      },
+      "note": null,
+      "tablet": false
+    },
+    {
+      "id": "F971BXXS5AZL5",
+      "release": "6.12.58-android16-6-p3cde1d4-abogkiF971BXXS5AZL5-4k",
+      "version": null,
+      "models": [
+        "SM-F971B"
+      ],
+      "family": "Z Fold",
+      "android": "Android 16",
+      "oneui": null,
+      "beta": null,
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/F971BXXS5AZL5.ko-syms.txt",
+        "98260": "syms/6.12.58-android16-6-p3cde1d4-abogkiF971BXXS5AZL5-4k.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": null,
+      "tablet": false
+    },
+    {
+      "id": "F971USQS5AZL7",
+      "release": "6.12.58-android16-6-p3cde1d4-abogkiF971USQS5AZL7-4k",
+      "version": null,
+      "models": [
+        "SM-F971U"
+      ],
+      "family": "Z Fold",
+      "android": "Android 16",
+      "oneui": null,
+      "beta": null,
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/F971USQS5AZL7.ko-syms.txt",
+        "98260": "syms/F971USQS5AZL7.ko-syms.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": null,
+      "tablet": false
+    },
+    {
+      "id": "F976BXXS5AZL5",
+      "release": "6.12.58-android16-6-p3cde1d4-abogkiF976BXXS5AZL5-4k",
+      "version": null,
+      "models": [
+        "SM-F976B"
+      ],
+      "family": "Z Fold",
+      "android": "Android 16",
+      "oneui": null,
+      "beta": null,
+      "verified": true,
+      "verifiedMethods": [
+        "99491"
+      ],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/F976BXXS5AZL5.ko-syms.txt",
+        "98260": "syms/6.12.58-android16-6-p3cde1d4-abogkiF976BXXS5AZL5-4k.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": "[!] Reported: 98260 kernel panic on this build (99491 root works). Use 99491.",
+      "tablet": false
+    },
+    {
+      "id": "A165FXXSCEZL2",
+      "release": "6.12.69-android16-6-abA165FXXSCEZL2-4k",
+      "version": null,
+      "models": [
+        "SM-A165F"
+      ],
+      "family": "A16",
+      "android": "Android 16",
+      "oneui": null,
+      "beta": null,
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/A165FXXSCEZL2.ko-syms.txt",
+        "98260": "syms/6.12.69-android16-6-abA165FXXSCEZL2-4k.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": null,
+      "tablet": false
+    },
+    {
+      "id": "A245FXXSEGZK2",
+      "release": "6.12.69-android16-6-abA245FXXSEGZK2-4k",
+      "version": null,
+      "models": [
+        "SM-A245F"
+      ],
+      "family": "A24",
+      "android": "Android 16",
+      "oneui": null,
+      "beta": null,
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/A245FXXSEGZK2.ko-syms.txt",
+        "98260": "syms/A245FXXSEGZK2.ko-syms.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": "[!] UNVERIFIED (6.12.69). May fail/panic.",
+      "tablet": false
+    },
+    {
+      "id": "S942USQU7ZZLF",
+      "release": "6.12.69-android16-6-p79489ee-abogkiS942USQU7ZZLF-4k",
+      "version": null,
+      "models": [
+        "SM-S942U",
+        "S942U1"
+      ],
+      "family": "S26",
+      "android": "Android 17 (One UI 9.5 Beta 3 Hotfix)",
+      "oneui": "One UI 9.5",
+      "beta": "Beta 3 Hotfix",
+      "verified": true,
+      "verifiedMethods": [
+        "98260"
+      ],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/S942USQU7ZZLF.ko-syms.txt",
+        "98260": "syms/S942USQU7ZZLF.ko-syms.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": "PWND * Beta 3 Hotfix (ZZLF). Use only if same uname -r/build.",
+      "tablet": false
+    },
+    {
+      "id": "S947USQU7ZZLF",
+      "release": "6.12.69-android16-6-p79489ee-abogkiS947USQU7ZZLF-4k",
+      "version": null,
+      "models": [
+        "SM-S947U",
+        "S947U1"
+      ],
+      "family": "S26+",
+      "android": "Android 17 (One UI 9.5 Beta 3 Hotfix)",
+      "oneui": "One UI 9.5",
+      "beta": "Beta 3 Hotfix",
+      "verified": true,
+      "verifiedMethods": [
+        "98260"
+      ],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/S947USQU7ZZLF.ko-syms.txt",
+        "98260": "syms/S947USQU7ZZLF.ko-syms.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": "PWND * Beta 3 Hotfix (ZZLF). Use only if same uname -r/build.",
+      "tablet": false
+    },
+    {
+      "id": "S948BXXU7ZZLC",
+      "release": "6.12.69-android16-6-p79489ee-abogkiS948BXXU7ZZLC-4k",
+      "version": null,
+      "models": [
+        "SM-S948B"
+      ],
+      "family": "S26 Ultra",
+      "android": "Android 17 (One UI 9.5 Beta 3)",
+      "oneui": "One UI 9.5",
+      "beta": "Beta 3",
+      "verified": true,
+      "verifiedMethods": [
+        "99491"
+      ],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/S948BXXU7ZZLC.ko-syms.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": null,
+      "tablet": false
+    },
+    {
+      "id": "S948BXXU7ZZLF",
+      "release": "6.12.69-android16-6-p79489ee-abogkiS948BXXU7ZZLF-4k",
+      "version": null,
+      "models": [
+        "SM-S948B"
+      ],
+      "family": "S26 Ultra",
+      "android": "Android 17 (One UI 9.5 Beta 3 Hotfix)",
+      "oneui": "One UI 9.5",
+      "beta": "Beta 3 Hotfix",
+      "verified": true,
+      "verifiedMethods": [
+        "98260"
+      ],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/S948BXXU7ZZLF.ko-syms.txt",
+        "98260": "syms/S948BXXU7ZZLF.ko-syms.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": "PWND * Beta 3 Hotfix (ZZLF). Use only if same uname -r/build.",
+      "tablet": false
+    },
+    {
+      "id": "S948NKSU7ZZLF",
+      "release": "6.12.69-android16-6-p79489ee-abogkiS948NKSU7ZZLF-4k",
+      "version": null,
+      "models": [
+        "SM-S948N"
+      ],
+      "family": "S26 Ultra",
+      "android": "Android 17 (One UI 9.5 Beta 3 Hotfix)",
+      "oneui": "One UI 9.5",
+      "beta": "Beta 3 Hotfix",
+      "verified": true,
+      "verifiedMethods": [
+        "98260"
+      ],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/S948NKSU7ZZLF.ko-syms.txt",
+        "98260": "syms/S948NKSU7ZZLF.ko-syms.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": "PWND * Beta 3 Hotfix (ZZLF). Use only if same uname -r/build.",
+      "tablet": false
+    },
+    {
+      "id": "S948USQU7ZZLC",
+      "release": "6.12.69-android16-6-p79489ee-abogkiS948USQU7ZZLC-4k",
+      "version": null,
+      "models": [
+        "SM-S948U",
+        "S948U1"
+      ],
+      "family": "S26 Ultra",
+      "android": "Android 17 (One UI 9.5 Beta 3)",
+      "oneui": "One UI 9.5",
+      "beta": "Beta 3",
+      "verified": true,
+      "verifiedMethods": [
+        "98260",
+        "99491"
+      ],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/S948USQU7ZZLC.ko-syms.txt",
+        "98260": "syms/6.12.69-android16-6-p79489ee-abogkiS948USQU7ZZLC-4k.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": "Uses S948U ZZLC profile. Use only if same uname -r/build.",
+      "tablet": false
+    },
+    {
+      "id": "S948USQU7ZZLF",
+      "release": "6.12.69-android16-6-p79489ee-abogkiS948USQU7ZZLF-4k",
+      "version": null,
+      "models": [
+        "SM-S948U",
+        "S948U1"
+      ],
+      "family": "S26 Ultra",
+      "android": "Android 17 (One UI 9.5 Beta 3 Hotfix)",
+      "oneui": "One UI 9.5",
+      "beta": "Beta 3 Hotfix",
+      "verified": true,
+      "verifiedMethods": [
+        "98260",
+        "99491"
+      ],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/S948USQU7ZZLF.ko-syms.txt",
+        "98260": "syms/S948USQU7ZZLF.ko-syms.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": "PWND * Beta 3 Hotfix (ZZLF). Verified both CVEs.",
+      "tablet": false
+    },
+    {
+      "id": "S942USQS7BZL5",
+      "release": "6.12.69-android16-6-p84ec37b-abogkiS942USQS7BZL5-4k",
+      "version": null,
+      "models": [
+        "SM-S942U",
+        "S942U1"
+      ],
+      "family": "S26",
+      "android": "Android 16",
+      "oneui": null,
+      "beta": null,
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/S942USQS7BZL5.ko-syms.txt",
+        "98260": "syms/6.12.69-android16-6-p84ec37b-abogkiS942USQS7BZL5-4k.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": "Uses S942U BZL5 profile. Use only if same uname -r/build.",
+      "tablet": false
+    },
+    {
+      "id": "S947USQS7BZL5",
+      "release": "6.12.69-android16-6-p84ec37b-abogkiS947USQS7BZL5-4k",
+      "version": null,
+      "models": [
+        "SM-S947U",
+        "S947U1"
+      ],
+      "family": "S26+",
+      "android": "Android 16",
+      "oneui": null,
+      "beta": null,
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/S947USQS7BZL5.ko-syms.txt",
+        "98260": "syms/6.12.69-android16-6-p84ec37b-abogkiS947USQS7BZL5-4k.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": "Uses S947U BZL5 profile. Use only if same uname -r/build.",
+      "tablet": false
+    },
+    {
+      "id": "S948BXXS7BZL3",
+      "release": "6.12.69-android16-6-p84ec37b-abogkiS948BXXS7BZL3-4k",
+      "version": null,
+      "models": [
+        "SM-S948B"
+      ],
+      "family": "S26 Ultra",
+      "android": "Android 16 (One UI 9.0)",
+      "oneui": "One UI 9.0",
+      "beta": null,
+      "verified": true,
+      "verifiedMethods": [
+        "99491"
+      ],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/S948BXXS7BZL3.ko-syms.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": "99491 verified on device.",
+      "tablet": false
+    },
+    {
+      "id": "S948NKSS7BZL5",
+      "release": "6.12.69-android16-6-p84ec37b-abogkiS948NKSS7BZL5-4k",
+      "version": null,
+      "models": [
+        "SM-S948N"
+      ],
+      "family": "S26 Ultra",
+      "android": "Android 16",
+      "oneui": null,
+      "beta": null,
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/S948NKSS7BZL5.ko-syms.txt",
+        "98260": "syms/6.12.69-android16-6-p84ec37b-abogkiS948NKSS7BZL5-4k.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": null,
+      "tablet": false
+    },
+    {
+      "id": "S948USQS7BZL3",
+      "release": "6.12.69-android16-6-p84ec37b-abogkiS948USQS7BZL3-4k",
+      "version": null,
+      "models": [
+        "SM-S948U",
+        "S948U1"
+      ],
+      "family": "S26 Ultra",
+      "android": "Android 16",
+      "oneui": null,
+      "beta": null,
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/S948USQS7BZL3.ko-syms.txt",
+        "98260": "syms/6.12.69-android16-6-p84ec37b-abogkiS948USQS7BZL3-4k.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": "Uses S948U BZL3 profile. Use only if same uname -r/build.",
+      "tablet": false
+    },
+    {
+      "id": "S948USQS7BZL5",
+      "release": "6.12.69-android16-6-p84ec37b-abogkiS948USQS7BZL5-4k",
+      "version": null,
+      "models": [
+        "SM-S948U",
+        "S948U1"
+      ],
+      "family": "S26 Ultra",
+      "android": "Android 17 (One UI 9.0)",
+      "oneui": "One UI 9.0",
+      "beta": null,
+      "verified": true,
+      "verifiedMethods": [
+        "99491"
+      ],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/S948USQS7BZL5.ko-syms.txt",
+        "98260": "syms/6.12.69-android16-6-p84ec37b-abogkiS948USQS7BZL5-4k.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": "Uses S948U BZL5 profile. Use only if same uname -r/build.",
+      "tablet": false
+    },
+    {
+      "id": "S948USQU6ZZKU",
+      "release": "6.12.69-android16-6-p964381c-abogkiS948USQU6ZZKU-4k",
+      "version": null,
+      "models": [
+        "SM-S948U1"
+      ],
+      "family": "S26 Ultra",
+      "android": "Android 16",
+      "oneui": null,
+      "beta": null,
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260"
+      ],
+      "syms": {
+        "98260": "syms/6.12.69-android16-6-p964381c-abogkiS948USQU6ZZKU-4k.txt"
+      },
+      "module": {
+        "98260": "manager"
+      },
+      "note": null,
+      "tablet": false
+    },
+    {
+      "id": "S948BXXS4BZIG",
+      "release": "6.12.69-android16-6-pb4d3caf-abogkiS948BXXS4BZIG-4k",
+      "version": null,
+      "models": [
+        "SM-S948B"
+      ],
+      "family": "S26 Ultra",
+      "android": "Android 16",
+      "oneui": null,
+      "beta": null,
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/S948BXXS4BZIG.ko-syms.txt",
+        "98260": "syms/6.12.69-android16-6-pb4d3caf-abogkiS948BXXS4BZIG-4k.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": "[!] UNVERIFIED (6.12.69). May fail/panic.",
+      "tablet": false
+    },
+    {
+      "id": "S942BXXS7BZL3",
+      "release": "6.12.69-android16-6-pc8e829d-abogkiS942BXXS7BZL3-4k",
+      "version": null,
+      "models": [
+        "SM-S942B"
+      ],
+      "family": "S26",
+      "android": "Android 16",
+      "oneui": null,
+      "beta": null,
+      "verified": true,
+      "verifiedMethods": [
+        "98260"
+      ],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/S942BXXS7BZL3.ko-syms.txt",
+        "98260": "syms/6.12.69-android16-6-pc8e829d-abogkiS942BXXS7BZL3-4k.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": null,
+      "tablet": false
+    },
+    {
+      "id": "S942BXXU7ZZLC",
+      "release": "6.12.69-android16-6-pef2bbf9-abogkiS942BXXU7ZZLC-4k",
+      "version": null,
+      "models": [
+        "SM-S942B"
+      ],
+      "family": "S26",
+      "android": "Android 16",
+      "oneui": "One UI 9.5",
+      "beta": "Beta 3",
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/S942BXXU7ZZLC.ko-syms.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": null,
+      "tablet": false
+    },
+    {
+      "id": "S947BXXU7ZZLC",
+      "release": "6.12.69-android16-6-pef2bbf9-abogkiS947BXXU7ZZLC-4k",
+      "version": null,
+      "models": [
+        "SM-S947B"
+      ],
+      "family": "S26+",
+      "android": "Android 17 (One UI 9.5 Beta 3)",
+      "oneui": "One UI 9.5",
+      "beta": "Beta 3",
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/S947BXXU7ZZLC.ko-syms.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": null,
+      "tablet": false
+    },
+    {
+      "id": "S947BXXU7ZZLF",
+      "release": "6.12.69-android16-6-pef2bbf9-abogkiS947BXXU7ZZLF-4k",
+      "version": null,
+      "models": [
+        "SM-S947B"
+      ],
+      "family": "S26+",
+      "android": "Android 17 (One UI 9.5 Beta 3 Hotfix)",
+      "oneui": "One UI 9.5",
+      "beta": "Beta 3 Hotfix",
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/S947BXXU7ZZLF.ko-syms.txt",
+        "98260": "syms/S947BXXU7ZZLF.ko-syms.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": "PWND * Beta 3 Hotfix (ZZLF). Use only if same uname -r/build.",
+      "tablet": false
+    },
+    {
+      "id": "A366BXXSDDZK4",
+      "release": "6.6.118-android15-8-34442516-user-abA366BXXSDDZK4-4k",
+      "version": null,
+      "models": [
+        "SM-A366B"
+      ],
+      "family": "A36",
+      "android": "Android 15 (One UI 7)",
+      "oneui": "One UI 7.0",
+      "beta": null,
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/A366BXXSDDZK4.ko-syms.txt",
+        "98260": "syms/6.6.118-android15-8-34442516-user-abA366BXXSDDZK4-4k.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": "[!] UNVERIFIED (6.6.118). May fail/panic.",
+      "tablet": false
+    },
+    {
+      "id": "A366EXXSDDZK4",
+      "release": "6.6.118-android15-8-34442516-user-abA366EXXSDDZK4-4k",
+      "version": null,
+      "models": [
+        "SM-A366E"
+      ],
+      "family": "A36",
+      "android": "Android 15",
+      "oneui": "One UI 9.0",
+      "beta": null,
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/A366EXXSDDZK4.ko-syms.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": null,
+      "tablet": false
+    },
+    {
+      "id": "A566BXXUEDZJ1",
+      "release": "6.6.127-android15-8-abA566BXXUEDZJ1-4k",
+      "version": null,
+      "models": [
+        "SM-A566B"
+      ],
+      "family": "A56",
+      "android": "Android 15",
+      "oneui": null,
+      "beta": null,
+      "verified": true,
+      "verifiedMethods": [
+        "98260"
+      ],
+      "methods": [
+        "98260"
+      ],
+      "syms": {
+        "98260": "syms/6.6.127-android15-8-abA566BXXUEDZJ1-4k.txt"
+      },
+      "module": {
+        "98260": "manager"
+      },
+      "note": null,
+      "tablet": false
+    },
+    {
+      "id": "S741USQS4AZL3",
+      "release": "6.6.127-android15-8-abogkiS741USQS4AZL3-4k",
+      "version": null,
+      "models": [
+        "SM-S741U"
+      ],
+      "family": "S24 FE",
+      "android": "Android 15 (One UI 8)",
+      "oneui": "One UI 9.0",
+      "beta": null,
+      "verified": true,
+      "verifiedMethods": [
+        "98260"
+      ],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/S741USQS4AZL3.ko-syms.txt",
+        "98260": "syms/6.6.127-android15-8-abogkiS741USQS4AZL3-4k.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": null,
+      "tablet": false
+    },
+    {
+      "id": "S938BXXUCDZIF",
+      "release": "6.6.127-android15-8-p33f4ffe-abogkiS938BXXUCDZIF-4k",
+      "version": null,
+      "models": [
+        "SM-S938B"
+      ],
+      "family": "S25 Ultra",
+      "android": "Android 15 (One UI 7)",
+      "oneui": "One UI 7.0",
+      "beta": null,
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/S938BXXUCDZIF.ko-syms.txt",
+        "98260": "syms/6.6.127-android15-8-p33f4ffe-abogkiS938BXXUCDZIF-4k.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": "[!] UNVERIFIED (6.6.127). May fail/panic.",
+      "tablet": false
+    },
+    {
+      "id": "S938BXXSEDZL1",
+      "release": "6.6.127-android15-8-p51d15ae-abogkiS938BXXSEDZL1-4k",
+      "version": null,
+      "models": [
+        "SM-S938B"
+      ],
+      "family": "S25 Ultra",
+      "android": "Android 15 (One UI 7)",
+      "oneui": "One UI 7.0",
+      "beta": null,
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/S938BXXSEDZL1.ko-syms.txt",
+        "98260": "syms/6.6.127-android15-8-p51d15ae-abogkiS938BXXSEDZL1-4k.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": "[!] UNVERIFIED (6.6.127). May fail/panic.",
+      "tablet": false
+    },
+    {
+      "id": "S936USQSEDZK6",
+      "release": "6.6.127-android15-8-pe50fe77-abogkiS936USQSEDZK6-4k",
+      "version": null,
+      "models": [
+        "SM-S936U"
+      ],
+      "family": "S25+",
+      "android": "Android 15 (One UI 7)",
+      "oneui": "One UI 7.0",
+      "beta": null,
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/S936USQSEDZK6.ko-syms.txt",
+        "98260": "syms/6.6.127-android15-8-pe50fe77-abogkiS936USQSEDZK6-4k.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": "[!] UNVERIFIED (6.6.127). May fail/panic.",
+      "tablet": false
+    },
+    {
+      "id": "S938BXXU5BYI3",
+      "release": "6.6.77-android15-8-31998796-abogkiS938BXXU5BYI3-4k",
+      "version": null,
+      "models": [
+        "SM-S938B"
+      ],
+      "family": "S25 Ultra",
+      "android": "Android 15 (One UI 7)",
+      "oneui": "One UI 7.0",
+      "beta": null,
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260",
+        "99491"
+      ],
+      "syms": {
+        "99491": "syms/S938BXXU5BYI3.ko-syms.txt",
+        "98260": "syms/6.6.77-android15-8-31998796-abogkiS938BXXU5BYI3-4k.txt"
+      },
+      "module": {
+        "98260": "manager",
+        "99491": "99491_ksu_module.bin"
+      },
+      "note": "[!] UNVERIFIED (6.6.77). May fail/panic.",
+      "tablet": false
+    }
+  ]
+}
