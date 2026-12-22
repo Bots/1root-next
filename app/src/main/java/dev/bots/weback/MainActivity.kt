@@ -1,11 +1,11 @@
-package dev.bots.rootnext
+package dev.bots.weback
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import dev.bots.rootnext.ui.RootNextApp
-import dev.bots.rootnext.ui.RootNextTheme
+import dev.bots.weback.ui.WeBackApp
+import dev.bots.weback.ui.WeBackTheme
 
 class MainActivity : ComponentActivity() {
 
@@ -13,8 +13,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            RootNextTheme {
-                RootNextApp()
+            WeBackTheme {
+                WeBackApp()
             }
         }
     }

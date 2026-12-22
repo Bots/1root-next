@@ -1,4 +1,4 @@
-package dev.bots.rootnext.core
+package dev.bots.weback.core
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json

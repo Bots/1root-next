@@ -1,7 +1,7 @@
-# 1Root Next
+# WeBack
 
 Samsung Galaxy root app rebuilt around the same two exploits as
-[`jonrazta89/1Root-S26`](https://github.com/jonrazta89/1Root-S26) v2.2, with a cleaner
+[S26 reference app](https://github.com/jonrazta89/1Root-S26) v2.2, with a cleaner
 architecture, fewer and leaner dependencies, unified orchestration, a verified profile
 catalog, and real tests.
 
@@ -19,24 +19,24 @@ analysis and plan live in [`docs/PLAN.md`](docs/PLAN.md).
 Both paths need an installed KernelSU/OneSU manager and a shell uid 2000 process (Shizuku
 on an unrooted device). Root is not persistent across reboot. One victim per boot.
 
-## Why this is better than upstream
+## Why this is better than the S26 reference app
 
 - One orchestration and one shared KernelSU endgame instead of two divergent ones
   (`run.sh`/`root_stage.sh` vs `endgame_s26u.c`); one line protocol, one `ko_patch`.
 - One profile catalog (`profiles.json`) consumed by Kotlin and shell, replacing the
   duplicated `detectAutoProfile` + giant shell `case`; exact match with model tie-break.
-- Safety: SHA-256 manifest for every staged asset and module on both paths (upstream
-  98260 trusts whatever module the manager ships), precheck before run, boot_id journal,
+- Safety: SHA-256 manifest for every staged asset and module on both paths (the S26 reference
+  98260 path trusts whatever module the manager ships), precheck before run, boot_id journal,
   refuse same-boot rerun after PARKED, never clean a parked launcher.
 - Leaner: AndroidX Compose + Material3 instead of JetBrains Compose Multiplatform, Shizuku
-  isolated behind a transport, R8 minify/shrink, deduped syms, lazy staging. Upstream APK
+  isolated behind a transport, R8 minify/shrink, deduped syms, lazy staging. The S26 reference APK
   is 21.3 MB with 18.5 MB uncompressed dex and minify off.
 - Reproducible: modules built from pinned source or tracked with SHA-256, no untracked
-  binaries in the APK, consistent dependency resolution (upstream `deps.lock` contradicts
+  binaries in the APK, consistent dependency resolution (the S26 reference `deps.lock` contradicts
   Maven resolution).
-- Tested: JVM, host C, Python, shell, and Compose UI tests on the emulator (upstream has
+- Tested: JVM, host C, Python, shell, and Compose UI tests on the emulator (the S26 reference has
   one source-string test).
-- Port tooling shipped in `tools/port` (upstream v2.2 has an empty `tools/` directory).
+- Port tooling shipped in `tools/port` (S26 reference v2.2 has an empty `tools/` directory).
 
 ## Safety and intended use
 
@@ -64,6 +64,6 @@ docs/         PLAN.md, ARCHITECTURE.md, PORTING.md, SAFETY.md
 
 ## License and credits
 
-MIT (see `LICENSE`). Upstream credits: woshigenm, gsmchen, jonrazta89, and the OneSU /
+MIT (see `LICENSE`). Credits: woshigenm, gsmchen, jonrazta89, and the OneSU /
 KernelSU projects. Bundled KernelSU modules remain GPL-3.0; see `THIRD_PARTY_NOTICES.md`
 when assets are added.

@@ -1,4 +1,4 @@
-package dev.bots.rootnext.core
+package dev.bots.weback.core
 
 enum class RunState {
     IDLE, PRECHECK, DEPLOY, RUNNING, ROOTED, PARKED, FAILED, CLEANED

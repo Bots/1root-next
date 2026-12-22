@@ -36,10 +36,10 @@ This repo keeps the dual-use/research framing, a disclaimer, and no-warranty lan
 
 ## Intellectual property and licensing
 
-- Project code: MIT (see `LICENSE`), with upstream copyright kept.
-- Upstream credits: woshigenm (CVE-2026-98260 PoC), gsmchen (CVE-2026-99491 S25 PoC),
+- Project code: MIT (see `LICENSE`), with the S26 reference copyright kept.
+- Credits to the S26 reference project: woshigenm (CVE-2026-98260 PoC), gsmchen (CVE-2026-99491 S25 PoC),
   jonrazta89 (OneSU, S26U port, app integration), plus the contributors named in the
-  upstream README.
+  S26 reference README.
 - KernelSU / OneSU modules are GPL-3.0. When binaries are bundled, pin the exact source
   commit and SHA-256 in the asset manifest, keep `THIRD_PARTY_NOTICES.md`, and link the
   source + build instructions. See `licenses/GPL-3.0.txt`.

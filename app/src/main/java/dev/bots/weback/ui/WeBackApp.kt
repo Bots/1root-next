@@ -1,4 +1,4 @@
-package dev.bots.rootnext.ui
+package dev.bots.weback.ui
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -28,7 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.bots.rootnext.core.ProfileCatalogCodec
+import dev.bots.weback.core.ProfileCatalogCodec
 
 private val DarkScheme = darkColorScheme(
     primary = androidx.compose.ui.graphics.Color(0xFF7CFFB2),
@@ -41,7 +41,7 @@ private val LightScheme = lightColorScheme(
 )
 
 @Composable
-fun RootNextTheme(content: @Composable () -> Unit) {
+fun WeBackTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = if (isSystemInDarkTheme()) DarkScheme else LightScheme,
         content = content,
@@ -68,7 +68,7 @@ private fun deviceSnapshot(): DeviceSnapshot = DeviceSnapshot(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RootNextApp() {
+fun WeBackApp() {
     val context = LocalContext.current
     val device = remember { deviceSnapshot() }
     val catalogSummary = remember {
@@ -82,7 +82,7 @@ fun RootNextApp() {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("1Root Next") },
+                title = { Text("WeBack") },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                 ),

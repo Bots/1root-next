@@ -1,4 +1,4 @@
-package dev.bots.rootnext.core
+package dev.bots.weback.core
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

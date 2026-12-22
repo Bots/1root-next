@@ -25,7 +25,7 @@
         android:allowBackup="false"
         android:label="@string/app_name"
         android:icon="@drawable/ic_launcher"
-        android:theme="@style/Theme.RootNext"
+        android:theme="@style/Theme.WeBack"
         tools:targetApi="37">
 
         <activity

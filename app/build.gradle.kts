@@ -4,12 +4,12 @@ plugins {
 }
 
 android {
-    namespace = "dev.bots.rootnext"
+    namespace = "dev.bots.weback"
     compileSdk = 37
     buildToolsVersion = "37.0.0"
 
     defaultConfig {
-        applicationId = "dev.bots.rootnext"
+        applicationId = "dev.bots.weback"
         minSdk = 30
         targetSdk = 37
         versionCode = 1
