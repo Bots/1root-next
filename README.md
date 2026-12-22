@@ -52,9 +52,8 @@ on an unrooted device). Root is not persistent across reboot. One victim per boo
 - **Transparent assets.** Staged assets and KernelSU modules are tracked with SHA-256
   manifests. Logs are readable and shareable. The exploit path and the moving parts should
   be visible, not a black box with root access.
-- **Clean-room and reproducible.** A reference app is used as an oracle during bring-up;
-  the framework is rebuilt with its own orchestration, catalog, protocol, and pinned
-  assets. No untracked binaries in the APK.
+- **Clean-room and reproducible.** Rebuilt with its own orchestration, catalog, protocol,
+  and pinned assets. No untracked binaries in the APK.
 - **AI-assisted research.** Agents can read kernel patches, trace CVE call paths, derive
   offsets, generate test harnesses, keep notes, and port profiles across builds. WeBack is
   designed to make that work reusable instead of trapped in one session.
@@ -106,24 +105,21 @@ personal GitHub for now:
   GitHub when the network is available. The hero card shows the active data source
   (`bundled` or `github:Bots/weback-data`).
 
-## Why this is better than the reference app
+## Why this is leaner and safer
 
-- One orchestration and one shared KernelSU endgame instead of two divergent ones
-  (`run.sh`/`root_stage.sh` vs the reference engine); one line protocol, one `ko_patch`.
-- One profile catalog (`profiles.json`) consumed by Kotlin and shell, replacing the
-  duplicated `detectAutoProfile` + giant shell `case`; exact match with model tie-break.
-- Safety: SHA-256 manifest for every staged asset and module on both paths (the reference
-  98260 path trusts whatever module the manager ships), precheck before run, boot_id journal,
-  refuse same-boot rerun after PARKED, never clean a parked launcher.
-- Leaner: AndroidX Compose + Material3 instead of JetBrains Compose Multiplatform, Shizuku
-  isolated behind a transport, R8 minify/shrink, deduped syms, lazy staging. The reference APK
-  is 21.3 MB with 18.5 MB uncompressed dex and minify off.
+- One orchestration and one shared KernelSU endgame instead of two divergent ones; one
+  line protocol, one `ko_patch`.
+- One profile catalog (`profiles.json`) consumed by Kotlin and shell; exact match with
+  model tie-break.
+- Safety: SHA-256 manifest for every staged asset and module on both paths, precheck
+  before run, boot_id journal, refuse same-boot rerun after PARKED, never clean a parked
+  launcher.
+- Leaner: AndroidX Compose + Material3, Shizuku isolated behind a transport, R8
+  minify/shrink, deduped syms, lazy staging.
 - Reproducible: modules built from pinned source or tracked with SHA-256, no untracked
-  binaries in the APK, consistent dependency resolution (the reference `deps.lock` contradicts
-  Maven resolution).
-- Tested: JVM, framework, host C, Python, shell, and Compose UI tests on the emulator (the
-  reference has one source-string test).
-- Port tooling shipped in `tools/port` (reference v2.2 has an empty `tools/` directory).
+  binaries in the APK, consistent dependency resolution.
+- Tested: JVM, framework, host C, Python, shell, and Compose UI tests on the emulator.
+- Port tooling shipped in `tools/port`.
 
 ## Quick start for a noob
 

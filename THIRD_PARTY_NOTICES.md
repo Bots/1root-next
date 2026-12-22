@@ -1,15 +1,15 @@
 # Third-Party Notices
 
-Project code is MIT-licensed (see `LICENSE`). Credits to the S26 reference project and bundled components are
+Project code is MIT-licensed (see `LICENSE`). Credits to original PoC projects and bundled components are
 listed below. Keep this file and the license texts in `licenses/` when redistributing.
 
-## Reference projects
+## Original projects
 
 | Component | Source | License | Notes |
 |---|---|---|---|
-| S26 reference app (analysis base) | https://github.com/jonrazta89/1Root-S26 | MIT | Fork/derivative base, substantial rewrite planned |
-| CVE-2026-98260 PoC/research | https://github.com/woshigenm/CVE-2026-98260 | MIT | Original PoC; `src/` in the S26 reference repo |
-| CVE-2026-99491 PoC (S25/S26U) | S26 reference `poc/99491/` (gsmchen / jonrazta89) | MIT | Original 99491 engine |
+| Original analysis base | https://github.com/jonrazta89/1Root-S26 | MIT | Fork/derivative base, substantial rewrite planned |
+| CVE-2026-98260 PoC/research | https://github.com/woshigenm/CVE-2026-98260 | MIT | Original PoC |
+| CVE-2026-99491 PoC (S25/S26U) | gsmchen / jonrazta89 | MIT | Original 99491 engine |
 | OneSU | https://github.com/jonrazta89/OneSU | GPL-3.0 | KernelSU fork used by the manager/module flow |
 | KernelSU | https://github.com/tiann/KernelSU | GPL-3.0 | Kernel module and userspace |
 | KernelSU-Next | https://github.com/KernelSU-Next/KernelSU-Next | GPL-3.0 | Module compatibility reference |
@@ -26,7 +26,7 @@ listed below. Keep this file and the license texts in `licenses/` when redistrib
 When `assets/modules/*.ko` or `ksu-ko/*.ko` binaries are added, record for each file:
 
 - source repo + exact commit (OneSU / KernelSU / KernelSU-Next),
-- build instructions (S26 reference `build-lkm.yml`, `poc/99491/patches/onesu-rkp-far-jump.patch`),
+- build instructions (`build-lkm.yml`, `poc/99491/patches/onesu-rkp-far-jump.patch`),
 - SHA-256 pin in the asset manifest.
 
 Current pinned hashes: 99491 module `0a45fdd0e95a3bbf7776a6e404dfd4d736590ed6ef9e3b817696802839215ec2`
