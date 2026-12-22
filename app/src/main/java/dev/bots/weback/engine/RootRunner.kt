@@ -14,7 +14,9 @@ object RootRunner {
         method: String = "99491",
         runner: String = "run.sh",
         mode: String = method,
+        onStage: (String) -> Unit = {},
     ): String {
+        onStage("Deploying assets...")
         val apk = context.applicationInfo.sourceDir
         val deploy = transport.exec(
             "mkdir -p $WORK && unzip -o '$apk' 'assets/*' -d $WORK >/dev/null 2>&1 && " +
@@ -35,10 +37,12 @@ object RootRunner {
                 }
             }
         }
+        onStage("Running exploit and KernelSU endgame...")
         val result = transport.exec(
             "${env}CVE_EXPLOIT_MODE='$mode' sh $WORK/assets/$runner",
             180_000,
         )
+        onStage("Checking result...")
         return result.stdout + result.stderr
     }
 }

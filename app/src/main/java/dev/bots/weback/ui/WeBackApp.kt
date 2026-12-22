@@ -51,6 +51,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import dev.bots.weback.R
 import dev.bots.weback.core.LedgerEntry
 import dev.bots.weback.core.MatchResult
@@ -114,12 +117,16 @@ fun WeBackTheme(content: @Composable () -> Unit) {
 
 @Composable
 fun WeBackApp() {
-    var showSplash by remember { mutableStateOf(true) }
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("weback", Context.MODE_PRIVATE) }
+    var showSplash by remember { mutableStateOf(!prefs.getBoolean("splash_seen", false)) }
     if (showSplash) {
-        SplashScreen(onContinue = { showSplash = false })
+        SplashScreen(onContinue = {
+            prefs.edit().putBoolean("splash_seen", true).apply()
+            showSplash = false
+        })
         return
     }
-    val context = LocalContext.current
     val device = remember { DeviceSnapshotReader.read() }
     var catalog by remember { mutableStateOf(loadBundledProfiles(context)) }
     var methodCatalog by remember { mutableStateOf(loadBundledMethods(context)) }
@@ -178,6 +185,9 @@ fun WeBackApp() {
     var rootLog by remember { mutableStateOf("") }
     var rootCheck by remember { mutableStateOf("") }
     var rootChecking by remember { mutableStateOf(false) }
+    var rootLive by remember { mutableStateOf(false) }
+    var rootStage by remember { mutableStateOf("") }
+    var rebootMessage by remember { mutableStateOf("") }
     var tabIndex by remember { mutableStateOf(0) }
     var showRunConfirm by remember { mutableStateOf(false) }
     val rootOutcome = OutcomeClassifier.classify(rootLog)
@@ -211,6 +221,7 @@ fun WeBackApp() {
         profileId == null -> "No exact profile match. Do not run yet."
         methodSpec?.verified != true -> "Select a method with public evidence."
         rootOutcome == TestOutcome.PARKED -> "PARKED=1. Reboot the phone before another run."
+        rootLive -> "Root is live. Verify with su -c id, then share the log."
         rootOutcome == TestOutcome.ROOTED -> "Root done. Verify with su -c id, then share the log."
         rootOutcome == TestOutcome.FAILED -> "Failed. Open Details to read the reason and log."
         else -> "Tap ROOT NOW and wait for the log."
@@ -229,6 +240,7 @@ fun WeBackApp() {
             }
             ShizukuState.GRANTED -> {
                 rootRunning = true
+                rootStage = "Deploying assets..."
                 rootLog = "deploying and running $selectedMethod..."
                 Thread {
                     val log = runCatching {
@@ -238,11 +250,13 @@ fun WeBackApp() {
                             selectedMethod,
                             methodSpec?.runner ?: "run.sh",
                             methodSpec?.engineMode() ?: selectedMethod,
+                            onStage = { rootStage = it },
                         )
                     }.getOrElse { "error: $it" }
                     rootLog = log
                     val outcomeEnum = OutcomeClassifier.classify(log)
                     if (outcomeEnum == TestOutcome.ROOTED) {
+                        rootLive = true
                         rootCheck = checkSuId()
                     }
                     val outcome = outcomeEnum.id
@@ -274,6 +288,38 @@ fun WeBackApp() {
             rootCheck = checkSuId()
             rootChecking = false
         }.start()
+    }
+
+    val rebootPhone: () -> Unit = {
+        rebootMessage = "Requesting reboot..."
+        Thread {
+            val result = runCatching { ShizukuTransport().exec("reboot", 5_000) }.getOrNull()
+            rebootMessage = when {
+                result == null -> "reboot failed"
+                result.timedOut -> "reboot requested"
+                result.exitCode == 0 -> "reboot requested"
+                else -> "reboot exit ${result.exitCode}: ${result.stderr.trim()}"
+            }
+        }.start()
+    }
+
+    LaunchedEffect(shizukuState, rootRunning) {
+        if (shizukuState != ShizukuState.GRANTED) {
+            rootLive = false
+            return@LaunchedEffect
+        }
+        while (true) {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    ShizukuTransport().exec(
+                        "grep -q '^kernelsu ' /proc/modules && echo live || echo none",
+                        5_000,
+                    )
+                }.getOrNull()
+            }
+            rootLive = result?.stdout?.trim() == "live"
+            delay(4_000)
+        }
     }
 
     DisposableEffect(Unit) {
@@ -321,10 +367,18 @@ fun WeBackApp() {
                         if (tabIndex == 0) {
                             HeaderCard(
                                 verified = verifiedHere,
+                                rootLive = rootLive,
                                 model = device.model,
                                 profileId = profileId,
                                 method = selectedMethod,
                                 dataSource = dataSource,
+                            )
+                            ReadinessStrip(
+                                shizukuState = shizukuState,
+                                managers = managers,
+                                profileId = profileId,
+                                rootLive = rootLive,
+                                onClick = { tabIndex = 1 },
                             )
                             PrimaryActionCard(
                                 nextStep = nextStep,
@@ -334,6 +388,10 @@ fun WeBackApp() {
                                 shizukuState = shizukuState,
                                 managers = managers,
                                 profileId = profileId,
+                                rootOutcome = rootOutcome,
+                                rootStage = rootStage,
+                                rebootMessage = rebootMessage,
+                                onReboot = rebootPhone,
                                 onRequestPermission = {
                                     ShizukuGate.requestPermission()
                                     shizukuState = ShizukuGate.state()
@@ -364,8 +422,17 @@ fun WeBackApp() {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         } else {
+                            DiagnosticsCard(
+                                shizukuState = shizukuState,
+                                managers = managers,
+                                profileId = profileId,
+                                method = selectedMethod,
+                                rootOutcome = rootOutcome,
+                                rootLive = rootLive,
+                            )
                             HowItWorksCard()
                             CommunityCard()
+                            WhyCard()
                             EnvironmentCard(
                                 shizukuState = shizukuState,
                                 managers = managers,
@@ -481,6 +548,7 @@ private fun SplashScreen(onContinue: () -> Unit) {
 @Composable
 private fun HeaderCard(
     verified: Boolean,
+    rootLive: Boolean,
     model: String,
     profileId: String?,
     method: String,
@@ -524,8 +592,16 @@ private fun HeaderCard(
                     }
                 }
                 StatusPill(
-                    if (verified) "VERIFIED" else "UNTESTED",
-                    if (verified) Mint else Amber,
+                    when {
+                        rootLive -> "ROOT LIVE"
+                        verified -> "VERIFIED"
+                        else -> "UNTESTED"
+                    },
+                    when {
+                        rootLive -> Mint
+                        verified -> Mint
+                        else -> Amber
+                    },
                 )
             }
             Text(
@@ -616,14 +692,29 @@ private fun PrimaryActionCard(
     shizukuState: ShizukuState,
     managers: List<InstalledManager>,
     profileId: String?,
+    rootOutcome: TestOutcome,
+    rootStage: String,
+    rebootMessage: String,
+    onReboot: () -> Unit,
     onRequestPermission: () -> Unit,
     onRoot: () -> Unit,
 ) {
+    val parked = rootOutcome == TestOutcome.PARKED
     SectionCard(
         "Root",
         subtitle = "One tap",
-        badge = if (canRun) "READY" else "WAITING",
-        badgeColor = if (canRun) Mint else Amber,
+        badge = when {
+            parked -> "REBOOT"
+            running -> "RUNNING"
+            canRun -> "READY"
+            else -> "WAITING"
+        },
+        badgeColor = when {
+            parked -> Amber
+            running -> Sky
+            canRun -> Mint
+            else -> Amber
+        },
     ) {
         Text(
             "NEXT STEP",
@@ -636,7 +727,34 @@ private fun PrimaryActionCard(
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
         )
-        when {
+        if (running && rootStage.isNotEmpty()) {
+            Text(
+                rootStage,
+                style = MaterialTheme.typography.bodySmall,
+                color = Sky,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        if (parked) {
+            Button(
+                onClick = onReboot,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Amber,
+                    contentColor = Color(0xFF04130A),
+                ),
+            ) {
+                Text("Reboot phone", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            }
+            if (rebootMessage.isNotEmpty()) {
+                Text(
+                    rebootMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Amber,
+                )
+            }
+        } else when {
             shizukuState == ShizukuState.NOT_GRANTED -> Button(
                 onClick = onRequestPermission,
                 modifier = Modifier.fillMaxWidth().height(54.dp),
@@ -1113,6 +1231,106 @@ private fun ProfileCard(match: MatchResult?, verifiedHere: Boolean) {
             )
             is MatchResult.NoMatch -> InfoLine("PROFILE", match.reason)
         }
+    }
+}
+
+@Composable
+private fun ReadinessStrip(
+    shizukuState: ShizukuState,
+    managers: List<InstalledManager>,
+    profileId: String?,
+    rootLive: Boolean,
+    onClick: () -> Unit,
+) {
+    val shizukuReady = shizukuState == ShizukuState.GRANTED
+    val managerReady = managers.isNotEmpty()
+    val profileReady = profileId != null
+    val done = listOf(shizukuReady, managerReady, profileReady, rootLive).count { it }
+    SectionCard(
+        "Readiness",
+        subtitle = "Tap to open Details",
+        badge = "$done/4 READY",
+        badgeColor = if (done == 4) Mint else Amber,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ReadinessItem("Shizuku", shizukuReady, Modifier.weight(1f))
+            ReadinessItem("Manager", managerReady, Modifier.weight(1f))
+            ReadinessItem("Profile", profileReady, Modifier.weight(1f))
+            ReadinessItem("Root live", rootLive, Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun ReadinessItem(label: String, ready: Boolean, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp))
+            .padding(horizontal = 8.dp, vertical = 7.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 9.sp,
+        )
+        Text(
+            if (ready) "OK" else "WAIT",
+            style = MaterialTheme.typography.labelSmall,
+            color = if (ready) Mint else Amber,
+            fontWeight = FontWeight.Bold,
+        )
+    }
+}
+
+@Composable
+private fun DiagnosticsCard(
+    shizukuState: ShizukuState,
+    managers: List<InstalledManager>,
+    profileId: String?,
+    method: String,
+    rootOutcome: TestOutcome,
+    rootLive: Boolean,
+) {
+    val badge = if (rootLive) "ROOT LIVE" else rootOutcome.id.uppercase()
+    val badgeColor = if (rootLive) Mint else outcomeColor(rootOutcome.id)
+    SectionCard(
+        "Diagnostics",
+        subtitle = "Current state",
+        badge = badge,
+        badgeColor = badgeColor,
+    ) {
+        InfoLine("SHIZUKU", shizukuState.name.replace('_', ' '))
+        InfoLine(
+            "MANAGER",
+            managers.joinToString(", ") { "${it.label} ${it.version}" }.ifEmpty { "not installed" },
+        )
+        InfoLine("PROFILE", profileId ?: "no exact match")
+        InfoLine("METHOD", method, mono = true)
+        InfoLine("LAST OUTCOME", rootOutcome.id)
+        InfoLine("ROOT LIVE", if (rootLive) "yes" else "no")
+    }
+}
+
+@Composable
+private fun WhyCard() {
+    SectionCard(
+        "Why I built this",
+        subtitle = "The reason WeBack exists",
+        badge = "WHY",
+        badgeColor = Sky,
+    ) {
+        Text(
+            "Rooting felt dead. AI made the research loop fast again. I think rooting can make a comeback, so I built WeBack as an open framework for multiple devices, exploits, CVEs, and PoCs. One clear button, readable logs, and a test ledger that only claims what is verified. Built as a community effort: add a device, method, or verified log without rewriting the app.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
