@@ -29,6 +29,8 @@ class FrameworkTest {
         assertEquals("run_a55.sh", MethodRegistry.byId("98260-a55")?.runner)
         assertEquals("99491", MethodRegistry.byId("99491-s25")?.engineMode())
         assertEquals("98260", MethodRegistry.byId("98260-s25")?.engineMode())
+        assertTrue(MethodRegistry.byId("98260-a55")?.verified == true)
+        assertTrue(MethodRegistry.byId("98260-a55")?.evidence?.contains("minhmc2007") == true)
     }
 
     @Test

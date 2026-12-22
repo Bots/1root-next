@@ -20,12 +20,17 @@ about root paths through a method registry, and about results through a ledger.
 Current registered methods:
 
 - **CVE-2026-98260**: POSIX CPU timer use-after-free after a failed `execve()`. Generic
-  kernel path, more likely to park a zombie or panic. Runner `run.sh`.
+  kernel path, more likely to park a zombie or panic. Runner `run.sh`. Evidence:
+  <https://github.com/woshigenm/CVE-2026-98260>.
 - **CVE-2026-99491**: Wacom HID `input_dev` use-after-free. Wacom HID path, preferred when
-  a profile lists it. Runner `run.sh`.
+  a profile lists it. Runner `run.sh`. Evidence:
+  <https://github.com/gsmchen/CVE-2026-99491-SAMSUNG-S25-POC>.
 - **CVE-2026-98260 (A55/A56 Defex)**: A55/A56 Defex-aware uid0 path. Runner `run_a55.sh`.
+  Evidence: <https://github.com/minhmc2007/CVE-2026-98260-My-A55>.
 - **CVE-2026-99491 (S25/S24/S23)**: Wacom HID path for S25/S24/S23 family profiles.
-- **CVE-2026-98260 (S25/S24)**: POSIX timer path for S25/S24 family profiles.
+  Evidence: <https://github.com/gsmchen/CVE-2026-99491-SAMSUNG-S25-POC>.
+- **CVE-2026-98260 (S25/S24)**: POSIX timer path for S25/S24 family profiles. Evidence:
+  <https://github.com/k-o-n-t-o-r/sm-s936b-cve-2026-98260>.
 
 Both paths need an installed KernelSU/OneSU manager and a shell uid 2000 process (Shizuku
 on an unrooted device). Root is not persistent across reboot. One victim per boot.
@@ -106,6 +111,46 @@ val promote = RootFramework.canPromote(records)
 - Tested: JVM, framework, host C, Python, shell, and Compose UI tests on the emulator (the S26
   reference has one source-string test).
 - Port tooling shipped in `tools/port` (S26 reference v2.2 has an empty `tools/` directory).
+
+## Workflow checklist
+
+The app presents the workflow as a checklist:
+
+1. Device snapshot captured.
+2. Exact profile match.
+3. Shizuku grant.
+4. Manager installed.
+5. Method selected.
+6. Liability accepted.
+7. Root run complete.
+8. Verification on this device.
+9. Ledger entry recorded.
+10. Preflight clear (no missing profile, manager, Shizuku, SELinux, tracefs, slabinfo,
+    and no parked zombie).
+
+The run button is disabled until the precautions pass.
+
+## Precautions against bricking
+
+- Exact profile match is required before a run. No profile, no run.
+- Manager must be installed and Shizuku permission must be granted.
+- Method must have public evidence (`verified` in the method catalog).
+- Novel tester notice must be accepted.
+- Preflight must be clear: profile, manager, Shizuku, SELinux, tracefs, slabinfo.
+- `PARKED=1` disables another run in the same boot; reboot first.
+- One victim per boot. Root is not persistent across reboot.
+
+## Novel tester prompt
+
+A novel tester sees this prompt before the first run:
+
+> **Novel tester notice**
+>
+> You are a novel tester. This software may brick your phone, bootloop, panic, or lose
+> data. You are responsible for your device and data. By continuing you release all
+> liability from the authors and maintainers.
+
+The run button stays disabled until the tester accepts it.
 
 ## Safety and intended use
 

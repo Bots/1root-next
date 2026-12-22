@@ -10,7 +10,9 @@
       "requiresSyms": true,
       "requiresModule": true,
       "moduleName": "ksu-ko",
-      "notes": "Generic kernel path. More likely to park a zombie or panic."
+      "notes": "Generic kernel path. More likely to park a zombie or panic.",
+      "verified": true,
+      "evidence": "https://github.com/woshigenm/CVE-2026-98260"
     },
     {
       "id": "99491",
@@ -22,7 +24,9 @@
       "requiresSyms": true,
       "requiresModule": true,
       "moduleName": "99491_ksu_module.bin",
-      "notes": "Wacom HID path. Preferred when a profile lists it."
+      "notes": "Wacom HID path. Preferred when a profile lists it.",
+      "verified": true,
+      "evidence": "https://github.com/gsmchen/CVE-2026-99491-SAMSUNG-S25-POC"
     },
     {
       "id": "98260-a55",
@@ -35,7 +39,9 @@
       "requiresSyms": true,
       "requiresModule": true,
       "moduleName": "ksu-ko",
-      "notes": "A55/A56 Defex-aware uid0 path. Use on A55/A56 profiles."
+      "notes": "A55/A56 Defex-aware uid0 path. Use on A55/A56 profiles.",
+      "verified": true,
+      "evidence": "https://github.com/minhmc2007/CVE-2026-98260-My-A55"
     },
     {
       "id": "99491-s25",
@@ -48,7 +54,9 @@
       "requiresSyms": true,
       "requiresModule": true,
       "moduleName": "99491_ksu_module.bin",
-      "notes": "Wacom HID path for S25/S24/S23 family profiles."
+      "notes": "Wacom HID path for S25/S24/S23 family profiles.",
+      "verified": true,
+      "evidence": "https://github.com/gsmchen/CVE-2026-99491-SAMSUNG-S25-POC"
     },
     {
       "id": "98260-s25",
@@ -61,7 +69,9 @@
       "requiresSyms": true,
       "requiresModule": true,
       "moduleName": "ksu-ko",
-      "notes": "Generic POSIX timer path for S25/S24 family profiles."
+      "notes": "Generic POSIX timer path for S25/S24 family profiles.",
+      "verified": true,
+      "evidence": "https://github.com/k-o-n-t-o-r/sm-s936b-cve-2026-98260"
     }
   ]
 }

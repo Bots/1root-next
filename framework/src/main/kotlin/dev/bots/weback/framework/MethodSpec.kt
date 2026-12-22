@@ -15,6 +15,8 @@ data class MethodSpec(
     val requiresModule: Boolean = false,
     val moduleName: String? = null,
     val notes: String = "",
+    val verified: Boolean = false,
+    val evidence: String? = null,
 ) {
     fun engineMode(): String = mode ?: id
 }
@@ -32,6 +34,8 @@ object MethodRegistry {
             requiresModule = true,
             moduleName = "ksu-ko",
             notes = "Generic kernel path. More likely to park a zombie or panic.",
+            verified = true,
+            evidence = "https://github.com/woshigenm/CVE-2026-98260",
         ),
         MethodSpec(
             id = "99491",
@@ -44,6 +48,8 @@ object MethodRegistry {
             requiresModule = true,
             moduleName = "99491_ksu_module.bin",
             notes = "Wacom HID path. Preferred when a profile lists it.",
+            verified = true,
+            evidence = "https://github.com/gsmchen/CVE-2026-99491-SAMSUNG-S25-POC",
         ),
         MethodSpec(
             id = "98260-a55",
@@ -57,6 +63,8 @@ object MethodRegistry {
             requiresModule = true,
             moduleName = "ksu-ko",
             notes = "A55/A56 Defex-aware uid0 path. Use on A55/A56 profiles.",
+            verified = true,
+            evidence = "https://github.com/minhmc2007/CVE-2026-98260-My-A55",
         ),
         MethodSpec(
             id = "99491-s25",
@@ -70,6 +78,8 @@ object MethodRegistry {
             requiresModule = true,
             moduleName = "99491_ksu_module.bin",
             notes = "Wacom HID path for S25/S24/S23 family profiles.",
+            verified = true,
+            evidence = "https://github.com/gsmchen/CVE-2026-99491-SAMSUNG-S25-POC",
         ),
         MethodSpec(
             id = "98260-s25",
@@ -83,6 +93,8 @@ object MethodRegistry {
             requiresModule = true,
             moduleName = "ksu-ko",
             notes = "Generic POSIX timer path for S25/S24 family profiles.",
+            verified = true,
+            evidence = "https://github.com/k-o-n-t-o-r/sm-s936b-cve-2026-98260",
         ),
     )
 

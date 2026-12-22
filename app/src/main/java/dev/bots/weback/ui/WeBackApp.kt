@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -33,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -56,6 +58,7 @@ import dev.bots.weback.framework.MethodRegistry
 import dev.bots.weback.framework.MethodSpec
 import dev.bots.weback.framework.OutcomeClassifier
 import dev.bots.weback.framework.RootFramework
+import dev.bots.weback.framework.TestOutcome
 import dev.bots.weback.managers.InstalledManager
 import dev.bots.weback.managers.ManagerDetector
 import dev.bots.weback.transport.ShizukuGate
@@ -150,6 +153,9 @@ fun WeBackApp() {
     var shizukuState by remember { mutableStateOf(ShizukuGate.state()) }
     var rootRunning by remember { mutableStateOf(false) }
     var rootLog by remember { mutableStateOf("") }
+    var liabilityAccepted by remember { mutableStateOf(verifiedHere) }
+    var showNovelPrompt by remember { mutableStateOf(!verifiedHere) }
+    val rootOutcome = OutcomeClassifier.classify(rootLog)
     val methodSpec = methodCatalog.byId(selectedMethod)
     val target = DeviceTarget(
         model = device.model,
@@ -164,6 +170,13 @@ fun WeBackApp() {
         shizukuGranted = shizukuState == ShizukuState.GRANTED,
     )
     val preflightIssues = methodSpec?.let { RootFramework.preflight(target, it) }.orEmpty()
+    val preflightClear = preflightIssues.isEmpty() && rootOutcome != TestOutcome.PARKED
+    val canRun = liabilityAccepted &&
+        profileId != null &&
+        managers.isNotEmpty() &&
+        shizukuState == ShizukuState.GRANTED &&
+        methodSpec?.verified == true &&
+        preflightClear
 
     DisposableEffect(Unit) {
         val listener = Shizuku.OnRequestPermissionResultListener { _, _ ->
@@ -197,6 +210,20 @@ fun WeBackApp() {
                     profileId = profileId,
                     method = selectedMethod,
                 )
+                WorkflowCard(
+                    device = device,
+                    profileId = profileId,
+                    shizukuState = shizukuState,
+                    managers = managers,
+                    method = selectedMethod,
+                    methodSpec = methodSpec,
+                    liabilityAccepted = liabilityAccepted,
+                    preflightClear = preflightClear,
+                    rootRunning = rootRunning,
+                    rootOutcome = rootOutcome,
+                    verifiedForMethod = verifiedForMethod,
+                    ledgerEntries = ledgerEntries,
+                )
                 DeviceCard(device)
                 ProfileCard(match, verifiedHere)
                 EnvironmentCard(
@@ -214,6 +241,7 @@ fun WeBackApp() {
                     methodSpec = methodSpec,
                     preflightIssues = preflightIssues,
                     running = rootRunning,
+                    canRun = canRun,
                     log = rootLog,
                     onSelectMethod = { if (!rootRunning) selectedMethod = it },
                     onShareLog = { shareLog(context, rootLog) },
@@ -274,6 +302,28 @@ fun WeBackApp() {
                 SafetyCard()
                 Spacer(Modifier.height(10.dp))
             }
+            if (showNovelPrompt) {
+                AlertDialog(
+                    onDismissRequest = { },
+                    title = { Text("Novel tester notice") },
+                    text = {
+                        Text(
+                            "You are a novel tester. This software may brick your phone, " +
+                                "bootloop, panic, or lose data. You are responsible for your " +
+                                "device and data. By continuing you release all liability from " +
+                                "the authors and maintainers.",
+                        )
+                    },
+                    confirmButton = {
+                        Button(onClick = {
+                            liabilityAccepted = true
+                            showNovelPrompt = false
+                        }) {
+                            Text("I understand, release liability")
+                        }
+                    },
+                )
+            }
         }
     }
 }
@@ -323,6 +373,124 @@ private fun HeroCard(
                 "method $method",
                 style = MaterialTheme.typography.bodySmall,
                 fontFamily = FontFamily.Monospace,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun WorkflowCard(
+    device: DeviceSnapshot,
+    profileId: String?,
+    shizukuState: ShizukuState,
+    managers: List<InstalledManager>,
+    method: String,
+    methodSpec: MethodSpec?,
+    liabilityAccepted: Boolean,
+    preflightClear: Boolean,
+    rootRunning: Boolean,
+    rootOutcome: TestOutcome,
+    verifiedForMethod: Boolean,
+    ledgerEntries: List<LedgerEntry>,
+) {
+    val shizukuGranted = shizukuState == ShizukuState.GRANTED
+    val managerReady = managers.isNotEmpty()
+    val methodReady = methodSpec != null
+    val rootDone = rootOutcome == TestOutcome.ROOTED
+    val ledgerDone = ledgerEntries.isNotEmpty()
+    val doneCount = listOf(
+        true,
+        profileId != null,
+        shizukuGranted,
+        managerReady,
+        methodReady,
+        liabilityAccepted,
+        rootDone,
+        verifiedForMethod,
+        ledgerDone,
+        preflightClear,
+    ).count { it }
+    SectionCard(
+        "Workflow",
+        subtitle = "Checklist before you run",
+        badge = "$doneCount/10 DONE",
+        badgeColor = if (doneCount == 10) Mint else Amber,
+    ) {
+        ChecklistRow("1. Device snapshot", true, "${device.model} / ${device.device}")
+        ChecklistRow("2. Profile match", profileId != null, profileId ?: "no profile")
+        ChecklistRow(
+            "3. Shizuku grant",
+            shizukuGranted,
+            shizukuState.name.replace('_', ' '),
+        )
+        ChecklistRow(
+            "4. Manager",
+            managerReady,
+            managers.joinToString(", ") { it.label }.ifEmpty { "not installed" },
+        )
+        ChecklistRow(
+            "5. Method selected",
+            methodReady,
+            "$method ${methodSpec?.label ?: "unknown"}",
+        )
+        ChecklistRow(
+            "6. Liability accepted",
+            liabilityAccepted,
+            if (liabilityAccepted) "novel tester notice accepted" else "novel tester notice pending",
+        )
+        ChecklistRow(
+            "7. Run root",
+            rootDone || rootRunning,
+            if (rootRunning) "running" else rootOutcome.id,
+        )
+        ChecklistRow(
+            "8. Verification",
+            verifiedForMethod,
+            if (verifiedForMethod) "verified on this device" else "pending",
+        )
+        ChecklistRow(
+            "9. Ledger",
+            ledgerDone,
+            "${ledgerEntries.size} entries",
+        )
+        ChecklistRow(
+            "10. Preflight clear",
+            preflightClear,
+            if (rootOutcome == TestOutcome.PARKED) {
+                "PARKED=1: reboot before another run"
+            } else {
+                "all checks pass"
+            },
+        )
+    }
+}
+
+@Composable
+private fun ChecklistRow(title: String, done: Boolean, detail: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            if (done) "[x]" else "[ ]",
+            fontFamily = FontFamily.Monospace,
+            color = if (done) Mint else Amber,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.sp,
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                title,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                detail,
+                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -430,6 +598,7 @@ private fun RootCard(
     methodSpec: MethodSpec?,
     preflightIssues: List<String>,
     running: Boolean,
+    canRun: Boolean,
     log: String,
     onSelectMethod: (String) -> Unit,
     onShareLog: () -> Unit,
@@ -446,6 +615,8 @@ private fun RootCard(
             InfoLine("LABEL", it.label)
             InfoLine("CVE", it.cve ?: "unknown", mono = true)
             InfoLine("POC", it.poc ?: "unknown", mono = true)
+            InfoLine("METHOD STATUS", if (it.verified) "PUBLICLY VERIFIED" else "UNTESTED", mono = true)
+            it.evidence?.let { evidence -> InfoLine("EVIDENCE", evidence, mono = true) }
         }
         if (methods.size > 1) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -469,7 +640,7 @@ private fun RootCard(
             InfoLine("PREFLIGHT", preflightIssues.joinToString("; "), mono = true)
         }
         Button(
-            enabled = !running,
+            enabled = canRun && !running,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(58.dp),
@@ -589,9 +760,13 @@ private fun LedgerEntryCard(entry: LedgerEntry) {
 private fun SafetyCard() {
     SectionCard("Safety", subtitle = "Read before you run") {
         Text(
-            "Dual-use research tool. Run only on devices you own or have permission " +
-                "to test. One victim per boot; PARKED=1 means reboot before another " +
-                "attempt. Root is not persistent across reboot.",
+            "Novel tester: this software may brick your phone, bootloop, panic, or lose " +
+                "data. You are responsible for your device and data; by continuing you " +
+                "release all liability from the authors and maintainers. Precautions: " +
+                "exact profile match, manager installed, Shizuku granted, method evidence, " +
+                "liability accepted, and no parked zombie. Run is disabled until these pass. " +
+                "One victim per boot; PARKED=1 means reboot before another attempt. Root is " +
+                "not persistent across reboot.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
