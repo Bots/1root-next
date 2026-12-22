@@ -50,6 +50,8 @@ import dev.bots.weback.device.DeviceSnapshot
 import dev.bots.weback.device.DeviceSnapshotReader
 import dev.bots.weback.engine.RootRunner
 import dev.bots.weback.framework.DeviceTarget
+import dev.bots.weback.framework.MethodCatalog
+import dev.bots.weback.framework.MethodCatalogCodec
 import dev.bots.weback.framework.MethodRegistry
 import dev.bots.weback.framework.MethodSpec
 import dev.bots.weback.framework.OutcomeClassifier
@@ -115,13 +117,20 @@ fun WeBackApp() {
             )
         }
     }
-    val plannedMethods = remember(match) {
+    val methodCatalog = remember {
+        runCatching {
+            context.assets.open("methods.json").bufferedReader().use { it.readText() }
+                .let(MethodCatalogCodec::decode)
+        }.getOrNull() ?: MethodRegistry.catalog
+    }
+    val plannedMethods = remember(match, methodCatalog) {
         when (match) {
             is MatchResult.Match -> RootFramework.plan(
                 match.profile.methods,
                 match.profile.verifiedMethods,
+                catalog = methodCatalog,
             ).map { it.method.id }
-            else -> RootFramework.methods().map { it.id }
+            else -> methodCatalog.methods.map { it.id }
         }
     }
     var selectedMethod by remember(plannedMethods) {
@@ -141,7 +150,7 @@ fun WeBackApp() {
     var shizukuState by remember { mutableStateOf(ShizukuGate.state()) }
     var rootRunning by remember { mutableStateOf(false) }
     var rootLog by remember { mutableStateOf("") }
-    val methodSpec = MethodRegistry.byId(selectedMethod)
+    val methodSpec = methodCatalog.byId(selectedMethod)
     val target = DeviceTarget(
         model = device.model,
         device = device.device,
@@ -225,7 +234,12 @@ fun WeBackApp() {
                                 rootLog = "deploying and running $selectedMethod..."
                                 Thread {
                                     val log = runCatching {
-                                        RootRunner.deployAndRun(context, ShizukuTransport(), selectedMethod)
+                                        RootRunner.deployAndRun(
+                                            context,
+                                            ShizukuTransport(),
+                                            selectedMethod,
+                                            methodSpec?.runner ?: "run.sh",
+                                        )
                                     }.getOrElse { "error: $it" }
                                     rootLog = log
                                     val outcome = OutcomeClassifier.classify(log).id

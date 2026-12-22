@@ -79,4 +79,28 @@ class FrameworkTest {
         val decoded = TestLedgerCodec.decode(TestLedgerCodec.encode(ledger))
         assertEquals(ledger, decoded)
     }
+
+    @Test
+    fun catalogRoundTripsAndPlansCustomMethod() {
+        val catalog = MethodCatalog(
+            listOf(
+                MethodSpec(
+                    id = "12345",
+                    label = "Custom PoC",
+                    cve = "CVE-2026-12345",
+                    poc = "poc_12345",
+                    runner = "run_custom.sh",
+                )
+            )
+        )
+        val decoded = MethodCatalogCodec.decode(MethodCatalogCodec.encode(catalog))
+        assertEquals(catalog, decoded)
+        val plan = TestPlanner.plan(
+            profileMethods = listOf("12345"),
+            verifiedMethods = emptyList(),
+            catalog = decoded,
+        )
+        assertEquals("12345", plan.single().method.id)
+        assertEquals("run_custom.sh", plan.single().method.runner)
+    }
 }

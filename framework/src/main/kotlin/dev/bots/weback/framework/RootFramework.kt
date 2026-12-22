@@ -5,7 +5,8 @@ object RootFramework {
         profileMethods: List<String>,
         verifiedMethods: List<String>,
         preferred: String? = null,
-    ): List<PlannedRun> = TestPlanner.plan(profileMethods, verifiedMethods, preferred)
+        catalog: MethodCatalog = MethodRegistry.catalog,
+    ): List<PlannedRun> = TestPlanner.plan(profileMethods, verifiedMethods, preferred, catalog)
 
     fun preflight(target: DeviceTarget, method: MethodSpec): List<String> =
         Preflight.check(target, method)

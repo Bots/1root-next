@@ -8,7 +8,12 @@ import dev.bots.weback.transport.ShellTransport
 object RootRunner {
     const val WORK = "/data/local/tmp/weback"
 
-    fun deployAndRun(context: Context, transport: ShellTransport, method: String = "99491"): String {
+    fun deployAndRun(
+        context: Context,
+        transport: ShellTransport,
+        method: String = "99491",
+        runner: String = "run.sh",
+    ): String {
         val apk = context.applicationInfo.sourceDir
         val deploy = transport.exec(
             "mkdir -p $WORK && unzip -o '$apk' 'assets/*' -d $WORK >/dev/null 2>&1 && " +
@@ -30,7 +35,7 @@ object RootRunner {
             }
         }
         val result = transport.exec(
-            "${env}CVE_EXPLOIT_MODE='$method' sh $WORK/assets/run.sh",
+            "${env}CVE_EXPLOIT_MODE='$method' sh $WORK/assets/$runner",
             180_000,
         )
         return result.stdout + result.stderr
