@@ -24,7 +24,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -165,7 +167,7 @@ fun WeBackApp() {
     var rootLog by remember { mutableStateOf("") }
     var liabilityAccepted by remember { mutableStateOf(false) }
     var showNovelPrompt by remember { mutableStateOf(true) }
-    var showAdvanced by remember { mutableStateOf(false) }
+    var tabIndex by remember { mutableStateOf(0) }
     var showRunConfirm by remember { mutableStateOf(false) }
     val rootOutcome = OutcomeClassifier.classify(rootLog)
     val methodSpec = methodCatalog.byId(selectedMethod)
@@ -271,82 +273,95 @@ fun WeBackApp() {
                 )
                 .padding(padding)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                HeroCard(
-                    verified = verifiedHere,
-                    model = device.model,
-                    profileId = profileId,
-                    method = selectedMethod,
-                    dataSource = dataSource,
-                )
-                PrimaryActionCard(
-                    nextStep = nextStep,
-                    canRun = canRun,
-                    running = rootRunning,
-                    verified = verifiedForMethod,
-                    liabilityAccepted = liabilityAccepted,
-                    shizukuState = shizukuState,
-                    managers = managers,
-                    onAcceptLiability = { showNovelPrompt = true },
-                    onRequestPermission = {
-                        ShizukuGate.requestPermission()
-                        shizukuState = ShizukuGate.state()
-                    },
-                    onRoot = { showRunConfirm = true },
-                )
-                ReadinessCard(
-                    profileId = profileId,
-                    shizukuState = shizukuState,
-                    managers = managers,
-                    liabilityAccepted = liabilityAccepted,
-                )
-                if (rootLog.isNotEmpty()) {
-                    ResultCard(rootOutcome)
-                }
-                SafetyCard()
-                QuickStartCard()
-                Button(
-                    onClick = { showAdvanced = !showAdvanced },
-                    shape = RoundedCornerShape(12.dp),
+            Column(modifier = Modifier.fillMaxSize()) {
+                PrimaryTabRow(
+                    selectedTabIndex = tabIndex,
+                    containerColor = Color(0xFF10161F),
                 ) {
-                    Text(if (showAdvanced) "Hide advanced details" else "Show advanced details")
+                    Tab(
+                        selected = tabIndex == 0,
+                        onClick = { tabIndex = 0 },
+                        text = { Text("Root") },
+                    )
+                    Tab(
+                        selected = tabIndex == 1,
+                        onClick = { tabIndex = 1 },
+                        text = { Text("Advanced") },
+                    )
                 }
-                if (showAdvanced) {
-                    EnvironmentCard(
-                        shizukuState = shizukuState,
-                        managers = managers,
-                        onRequestPermission = {
-                            ShizukuGate.requestPermission()
-                            shizukuState = ShizukuGate.state()
-                        },
-                    )
-                    RootCard(
-                        verified = verifiedForMethod,
-                        method = selectedMethod,
-                        methods = plannedMethods,
-                        methodSpec = methodSpec,
-                        preflightIssues = preflightIssues,
-                        running = rootRunning,
-                        showAdvanced = true,
-                        log = rootLog,
-                        onSelectMethod = { if (!rootRunning) selectedMethod = it },
-                        onShareLog = { shareLog(context, rootLog) },
-                    )
-                    LedgerCard(
-                        entries = ledgerEntries,
-                        verifiedHere = verifiedHere,
-                        onShare = { shareLedger(context, ledgerEntries) },
-                    )
-                    DeviceCard(device)
-                    ProfileCard(match, verifiedHere)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 18.dp, vertical = 14.dp)
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        if (tabIndex == 0) {
+                            HeroCard(
+                                verified = verifiedHere,
+                                model = device.model,
+                                profileId = profileId,
+                                method = selectedMethod,
+                                dataSource = dataSource,
+                            )
+                            PrimaryActionCard(
+                                nextStep = nextStep,
+                                canRun = canRun,
+                                running = rootRunning,
+                                verified = verifiedForMethod,
+                                liabilityAccepted = liabilityAccepted,
+                                shizukuState = shizukuState,
+                                managers = managers,
+                                onAcceptLiability = { showNovelPrompt = true },
+                                onRequestPermission = {
+                                    ShizukuGate.requestPermission()
+                                    shizukuState = ShizukuGate.state()
+                                },
+                                onRoot = { showRunConfirm = true },
+                            )
+                            ReadinessCard(
+                                profileId = profileId,
+                                shizukuState = shizukuState,
+                                managers = managers,
+                                liabilityAccepted = liabilityAccepted,
+                            )
+                            if (rootLog.isNotEmpty()) {
+                                ResultCard(rootOutcome)
+                            }
+                            SafetyCard()
+                            QuickStartCard()
+                        } else {
+                            EnvironmentCard(
+                                shizukuState = shizukuState,
+                                managers = managers,
+                                onRequestPermission = {
+                                    ShizukuGate.requestPermission()
+                                    shizukuState = ShizukuGate.state()
+                                },
+                            )
+                            RootCard(
+                                verified = verifiedForMethod,
+                                method = selectedMethod,
+                                methods = plannedMethods,
+                                methodSpec = methodSpec,
+                                preflightIssues = preflightIssues,
+                                running = rootRunning,
+                                showAdvanced = true,
+                                log = rootLog,
+                                onSelectMethod = { if (!rootRunning) selectedMethod = it },
+                                onShareLog = { shareLog(context, rootLog) },
+                            )
+                            LedgerCard(
+                                entries = ledgerEntries,
+                                verifiedHere = verifiedHere,
+                                onShare = { shareLedger(context, ledgerEntries) },
+                            )
+                            DeviceCard(device)
+                            ProfileCard(match, verifiedHere)
+                        }
+                        Spacer(Modifier.height(10.dp))
+                    }
                 }
-                Spacer(Modifier.height(10.dp))
             }
             if (showNovelPrompt) {
                 AlertDialog(
@@ -429,9 +444,9 @@ private fun HeroCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("WeBack", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                    Text("botsOne", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
                     Text(
-                        "root access framework for Android devices",
+                        "WeBack root framework for Android devices",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

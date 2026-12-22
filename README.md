@@ -1,4 +1,4 @@
-# WeBack
+# botsOne WeBack
 
 A root access framework for Android devices. WeBack is built to run multiple exploits,
 CVEs, and proofs of concept (PoCs) against multiple devices, with a profile catalog, a
@@ -120,6 +120,16 @@ personal GitHub for now:
   binaries in the APK, consistent dependency resolution.
 - Tested: JVM, framework, host C, Python, shell, and Compose UI tests on the emulator.
 - Port tooling shipped in `tools/port`.
+
+## App layout
+
+Two tabs:
+
+- **Root**: Hero, Action, Readiness, Result, Safety, Quick start.
+- **Advanced**: Environment, Root details, Ledger, Device, Profile.
+
+The root button lives in the Action card on the Root tab. All technical details stay
+available on the Advanced tab, so nothing is lost.
 
 ## Quick start for a noob
 
