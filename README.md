@@ -48,6 +48,10 @@ Device snapshot -> Profile match -> Method selection -> Preflight -> Shizuku dep
 Profiles, methods, assets, and ledger entries are data. The app is a client; the framework
 is shared Kotlin/JVM code; the shell runners are the exploit adapters.
 
+To add a phone, see [`docs/PORTING.md`](docs/PORTING.md): derive a profile and symbol table
+with `tools/port/port.py`, pin the module, apply to the catalog, and verify on the device.
+The architecture is described in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
 ## Designed as a community effort
 
 WeBack is not a botsOne-only project. botsOne is the initial maintainer, but the design is
@@ -268,7 +272,7 @@ framework/    reusable root test framework (methods, targets, planner, ledger, p
 native/       C engines + shared KernelSU endgame + ko_patch
 assets/       profiles.json, syms/, modules/, scripts/
 tools/port/   profile/module derivation tooling
-docs/         PLAN.md, SCOPE.md, TEST_PLAN.md, SAFETY.md
+docs/         PLAN.md, ARCHITECTURE.md, PORTING.md, SCOPE.md, TEST_PLAN.md, SAFETY.md, SBOM.md
 ```
 
 ## License and credits

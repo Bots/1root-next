@@ -301,8 +301,8 @@ test. Paths are exact.
 - T6.1 (landed) `tools/port/port.py` + `port-manifest.json` + `union-syms.py` + tests:
   derive a profile from vmlinux + kallsyms, extract the KMI module from a manager APK,
   union syms, validate, `apply` appends to the catalog. Test: `tests/python/test_port.py`.
-- T6.2 Docs: `ARCHITECTURE.md`, `PORTING.md`, `SAFETY.md`, `THIRD_PARTY_NOTICES.md`, SBOM,
-  README usage and warnings.
+- T6.2 (landed) Docs: `ARCHITECTURE.md`, `PORTING.md`, `SAFETY.md`, `THIRD_PARTY_NOTICES.md`,
+  `SBOM.md`, README usage and warnings.
 - T6.3 Release workflow: build APK, sign with a release keystore (not the debug keystore in
   the repo), SHA-256, tag/release on GitHub and/or Forgejo.
 - T6.4 Final verification: emulator UI/build; SM-S948U on-device run if available; record
