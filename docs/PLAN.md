@@ -319,6 +319,17 @@ test. Paths are exact.
   `e538379e`: `su -c id` -> `uid=0(root) ... context=u:r:ksu:s0`, `/proc/modules` shows
   `kernelsu ... Live`, SELinux Enforcing; debug APK installed and launched on SM-S948U.
   Record verified flags only after real evidence.
+- T6.5 (open) App-grant persistence across soft reboot. Verified on SM-S948U (2026-12-23):
+  after `ksud soft-reboot`, kernel-side root grants for app uids are lost (Root Checker
+  uid 10357 and WeBack uid 10451 both failed `su` with ENOENT; the su path hook only
+  rewrites for granted uids). The on-disk `/data/adb/ksu/.allowlist` still lists the uids
+  but nothing re-syncs it (ksud has no allowlist code; restarting the manager does not
+  help). Re-toggling the app in the KernelSU manager Superuser list restores the grant
+  immediately (kernel sets the app's root profile; dmesg shows `KDP cred install`).
+  WeBack's own ROOT CHECK is unaffected (it runs `su` through Shizuku as shell uid 2000,
+  which is always allowed). Fix direction: after a soft reboot, re-apply root profiles
+  for previously granted uids (manager ioctl from a root process, or document the manual
+  re-grant). The UI now shows an "App grants" next step after a rooted run.
 
 ## 5. Tests and validation
 
