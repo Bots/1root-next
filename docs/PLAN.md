@@ -218,8 +218,8 @@ test. Paths are exact.
   Test: `./gradlew :app:assembleDebug`; verify APK exists.
 - T0.3 `scripts/build.sh` local build gate and CI workflow (JVM tests + assembleDebug);
   note the `Bots` Actions billing lock. Local gate done; workflows pending.
-- T0.4 Emulator smoke: create `dev34`/`dev37` AVD (KVM available), install debug APK,
-  launch, screenshot. Test: `adb shell pidof dev.bots.weback` non-empty.
+- T0.4 (landed) Emulator smoke: `weback-test` AVD (android-34, KVM), install debug APK,
+  launch, screenshot; `adb shell pidof dev.bots.weback` non-empty.
 
 ### Phase 1: profile catalog + matcher (pure Kotlin, fast tests) (done)
 
@@ -258,7 +258,8 @@ test. Paths are exact.
 - T3.4 `engine/EngineRunner.kt`: method selection from profile, env contract
   (`CVE_KSU_MANAGER`, appid, lib, `CVE98260_RELEASE`, `CVE_EXPLOIT_MODE`), run through
   transport, parse, update state, relaunch manager, optional soft reboot, safe fallback.
-  Test: JVM with a fake engine script that prints DONE/PARKED/FAIL; emulator integration.
+  Test: JVM with a fake engine script that prints DONE/PARKED/FAIL; emulator integration
+  landed (`FakeEngineTest`, 4 tests; found and fixed `DONE` classification).
 - T3.5 `engine/SuManagers.kt`: detect installed KernelSU-family managers by `libksud.so`
   (native dir or APK zip), picker, disable-modules and auto-soft-reboot prefs. Test: JVM
   zip/package fixtures.
