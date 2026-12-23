@@ -9,7 +9,7 @@ Source checkout at `/home/bots/.hermes/cache/scratch/s26-reference` (tag v2.2).
 - `src/uid0.c`: real-cred zero-write, `setuid(0)` + `execve(/system/bin/sh)`, Defex PED bypass via `creds_fast_hash` clear; 6.1 A55 path.
 - `app/native/cve98260.c` (3820 lines, in `libmagicroot.so`): KernelSU endgame (selinux_state-7, cap_effective, cred uid; exec'd child loads patched `kernelsu.ko` with `finit_module`/`init_module`, `allow_shell=1`).
 - `app/native/launcher.c` (`magicroot`): dlopen dispatch + `ksu_wait` handshake (fd 3/4, `ksu_child.h`).
-- `app/assets/run.sh`: deploy/orchestrate 98260, extract ksud from manager, cache, run launcher, poll run.log for `KSU_CHAIN_OK/HELD/FAIL`; `root_stage.sh` installs ksud as uid 0 and sets features.
+- `app/assets/run.sh`: deploy/orchestrate 98260, run launcher, poll run.log for `KSU_CHAIN_OK/HELD/FAIL`; the shared `native/ksu_endgame.c` installs ksud as uid 0 and sets features.
 
 ## CVE-2026-99491 (Wacom HID UAF)
 

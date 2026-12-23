@@ -687,14 +687,9 @@
       "size": 31088
     },
     {
-      "path": "root_stage.sh",
-      "sha256": "ee838a856b118de7bd170753425ecd4837450a9a7f7dcca650b57866e30b8da7",
-      "size": 1938
-    },
-    {
       "path": "run.sh",
-      "sha256": "233ea6a73992df297a1447f977fdc60ef1fe496965bea95b1ee0c4754ba3f608",
-      "size": 10760
+      "sha256": "4ff1bb51cda11b7a02a7c6971158ae25c61c6976943a6e6de28229c3c911c2c8",
+      "size": 4411
     },
     {
       "path": "run_99491.sh",

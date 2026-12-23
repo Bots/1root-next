@@ -35,6 +35,7 @@
 #include <unistd.h>
 
 #include "ksu_child.h"
+#include "ksu_endgame.h"
 
 static const char *lib_path(void)
 {
@@ -217,7 +218,7 @@ static int ksu_wait(void)
     char ch;
     int hello = CHILD_HELLO;
     int fd = -1, fe = 0, pe = 0, ine = 0;
-    long rc = -1, sf, sfg;
+    long sf, sfg;
     int sfe, sfge;
 
     if (log_env && *log_env) {
@@ -419,37 +420,24 @@ static int ksu_wait(void)
      * from this userspace mapping and reaches only the module loader.
      */
     if (mbuf && rep.ksu_ret != 0) {
-        long irc;
-
         rep.stage = CHILD_STAGE_INIT;
         ctrace("init_module start size=%llu", msize);
-        errno = 0;
-        irc = syscall(SYS_init_module, mbuf, (unsigned long)msize,
-                      "allow_shell=1");
-        rep.init_ret = (int)irc;
-        rep.init_errno = errno;
-        ctrace("init_module(memfd=%d size=%llu)=%ld errno=%d",
-              mfd, msize, irc, rep.init_errno);
-        if (irc == 0) {
-            rep.ksu_ret = 0;
-            rep.ksu_errno = 0;
+        if (ksu_endgame_load_fd(fd, mbuf, (size_t)msize,
+                                &rep.init_ret, &rep.init_errno,
+                                &rep.ksu_ret, &rep.ksu_errno) == 0) {
+            if (rep.init_ret == 0)
+                rep.stage = CHILD_STAGE_INIT;
+            else
+                rep.stage = CHILD_STAGE_FINIT;
         }
-    }
-
-    /*
-     * Fall back to the inherited path descriptor only when no memory-buffer
-     * load succeeded.  A successful init_module() makes this unreachable.
-     */
-    if (rep.ksu_ret != 0 && fd >= 0) {
+        ctrace("load init=%d/%d finit=%d/%d", rep.init_ret, rep.init_errno,
+               rep.ksu_ret, rep.ksu_errno);
+    } else if (fd >= 0) {
         rep.stage = CHILD_STAGE_FINIT;
-        errno = 0;
         ctrace("finit_module start fd=%d", fd);
-        rc = syscall(SYS_finit_module, fd, "allow_shell=1", 0);
-        fe = errno;
-        rep.ksu_ret = (int)rc;
-        rep.ksu_errno = fe;
-        ctrace("finit_module(fd=%d %s)=%ld errno=%d",
-              fd, ko ? ko : "?", rc, fe);
+        if (ksu_endgame_load_fd(fd, NULL, 0, &rep.init_ret, &rep.init_errno,
+                                &rep.ksu_ret, &rep.ksu_errno) == 0)
+            rep.stage = CHILD_STAGE_FINIT;
     }
     if (rep.ksu_ret != 0)
         dump_kmsg_tail();
