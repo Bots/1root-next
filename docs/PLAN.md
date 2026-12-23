@@ -5,7 +5,8 @@ PR #33; T2.2 deploy manifest landed); phase 5 native/assets consolidation in pro
 (T5.4 module SHA-256 pins landed, T5.1 native sources imported and build with NDK r28c,
 T5.2 shared endgame landed, T5.3 size budget landed); phase 6 port tooling/release
 started (T6.1 port.py, T6.2 docs, T6.3 release script landed). Prebuilt binaries are kept
-as oracle until device verification; UI tests are still open.
+as oracle until device verification; emulator UI tests landed, SM-S948U on-device run
+pending.
 
 WeBack is device agnostic: devices, builds, exploits, and methods are data (profiles and
 methods JSON). Samsung/S26 references below are current example data, not hardcoded app
@@ -272,8 +273,10 @@ test. Paths are exact.
   / methods), mismatch warning dialog, scroll-to-accept disclaimer.
 - T4.4 ConsoleScreen: live log with filter, copy, share/export (FileProvider or SAF), run
   history; InfoScreen: credits, licenses, links, version.
-- T4.5 UI tests: `./gradlew :app:connectedDebugAndroidTest` on emulator (disclaimer gate,
-  picker selection, button states, outcome dialogs, copy log).
+- T4.5 (landed) UI tests: `app/src/androidTest/.../WeBackUiTest.kt` covers splash Continue
+  and the Root/Details tabs; `./gradlew :app:connectedDebugAndroidTest` passes on the
+  `weback-test` emulator. Disclaimer gate, picker selection, button states, outcome
+  dialogs, and copy log remain to be added.
 
 ### Phase 5: native/assets consolidation (next)
 
@@ -306,8 +309,9 @@ test. Paths are exact.
 - T6.3 (landed) Release workflow: `scripts/release.sh` builds, verifies, signs with a
   user-supplied release keystore (never committed), prints SHA-256, and publishes a GitHub
   release when `TAG` is set; `.github/workflows/release.yml` runs it on `v*` tags.
-- T6.4 Final verification: emulator UI/build; SM-S948U on-device run if available; record
-  verified flags only after real evidence.
+- T6.4 (emulator done) Final verification: emulator UI/build (`connectedDebugAndroidTest`
+  passes on `weback-test`); SM-S948U on-device run pending; record verified flags only
+  after real evidence.
 
 ## 5. Tests and validation
 
