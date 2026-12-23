@@ -240,7 +240,8 @@ test. Paths are exact.
   `core/AssetManifest.kt`, `engine/AssetPlanner.kt`, `engine/AssetDeployer.kt`: stage only
   what the chosen profile/method needs, tmp+rename atomically, verify sha256 on device,
   skip unchanged. Test: JVM plan tests (asset set for 98260 vs 99491), manifest tests,
-  emulator deploy test (pending).
+  emulator deploy test landed (`AssetDeployerTest`, 4 tests; found and fixed missing `&&`
+  between moves).
 - T2.3 Dedupe syms: canonical `syms/<release>.txt`, profiles reference it; remove duplicate
   groups. Test: `scripts/verify_assets.py` asserts unique hashes and manifest coverage.
 
