@@ -1551,12 +1551,12 @@ private fun DiagnosticsCard(
 private fun WhyCard() {
     SectionCard(
         "Why I built this",
-        subtitle = "The reason WeBack exists",
+        subtitle = "New app, moving fast",
         badge = "WHY",
         badgeColor = Sky,
     ) {
         Text(
-            "Rooting felt dead. AI made the research loop fast again. I think rooting can make a comeback, so I built WeBack as an open framework for multiple devices, exploits, CVEs, and PoCs. One clear button, readable logs, and a test ledger that only claims what is verified. Built as a community effort: add a device, method, or verified log without rewriting the app.",
+            "This is a new app. We've got root on the S26 models and we're working on more. Rooting felt dead; AI made the research loop fast again, so WeBack is an open framework for multiple devices, exploits, CVEs, and PoCs. One clear button, readable logs, and a test ledger that only claims what is verified. It's open source and I need help.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -1567,7 +1567,7 @@ private fun WhyCard() {
 private fun HowItWorksCard() {
     SectionCard(
         "How it works",
-        subtitle = "One pipeline, many devices and exploits",
+        subtitle = "One pipeline, a few devices so far, more coming",
         badge = "PIPELINE",
         badgeColor = Sky,
     ) {
@@ -1592,18 +1592,18 @@ private fun HowItWorksCard() {
 private fun CommunityCard() {
     SectionCard(
         "Community effort",
-        subtitle = "Add data, not a new app",
+        subtitle = "Open source, help wanted",
         badge = "OPEN",
         badgeColor = Mint,
     ) {
         Text(
-            "WeBack is not botsOne-only. botsOne is the initial maintainer; the design is open on purpose. The app is a client; the data repo is the shared source of truth at github.com/Bots/weback-data.",
+            "WeBack is open source and I need help. botsOne started it; the design is open on purpose. The app is a client; the data repo is the shared source of truth at github.com/Bots/weback-data.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        NumberedStep(1, "Add a device", "Add a profile and symbol table, run it, and record the outcome. One device is a data entry, not a new app.")
+        NumberedStep(1, "Add a device", "Got another phone? Add its profile and symbol table, run it, record the outcome. A device is a data entry, not a new app.")
         NumberedStep(2, "Add a method", "Register a MethodSpec, add its runner/assets, and attach public evidence. No new APK.")
-        NumberedStep(3, "Add a result", "Run, verify, share the log, and submit a ledger entry. Claims stay honest because only verified entries are promoted.")
+        NumberedStep(3, "Add a result", "Run it, share the log, and submit a ledger entry. Only verified entries are promoted, so claims stay honest.")
         NumberedStep(4, "Contribute via PRs", "Code, profiles, methods, docs, and test plans are PRs on github.com/Bots/weback. Test plan: docs/TEST_PLAN.md.")
         Text(
             "Public evidence over private claims. Every method has a CVE/PoC/evidence link; every verified claim has a log and a ledger record.",
@@ -1709,7 +1709,7 @@ private fun RootCard(
         }
         Text(
             if (verified) "Verified method on this device."
-            else "Experimental on this device. Run and record the outcome in the ledger.",
+            else "Experimental here. Run it, share the log, and help verify it.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
