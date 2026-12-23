@@ -132,7 +132,7 @@ class WeBackComponentsTest {
                     rootChecking = false,
                     onVerifyRoot = {},
                     onShareLog = {},
-                    onCopyLog = {},
+                    onOpenLog = {},
                     onOpenDetails = {},
                 )
             }
@@ -154,7 +154,7 @@ class WeBackComponentsTest {
                     rootChecking = false,
                     onVerifyRoot = {},
                     onShareLog = {},
-                    onCopyLog = {},
+                    onOpenLog = {},
                     onOpenDetails = {},
                 )
             }
@@ -175,7 +175,7 @@ class WeBackComponentsTest {
                     rootChecking = false,
                     onVerifyRoot = {},
                     onShareLog = {},
-                    onCopyLog = {},
+                    onOpenLog = {},
                     onOpenDetails = {},
                 )
             }
@@ -200,14 +200,14 @@ class WeBackComponentsTest {
                     rootChecking = false,
                     onVerifyRoot = { verify = true },
                     onShareLog = { share = true },
-                    onCopyLog = { copy = true },
+                    onOpenLog = { copy = true },
                     onOpenDetails = { details = true },
                 )
             }
         }
         rule.onNodeWithText("Verify root").performClick()
         rule.onNodeWithText("Share log").performClick()
-        rule.onNodeWithText("Copy log").performClick()
+        rule.onNodeWithText("Open log").performClick()
         rule.onNodeWithText("Open Details").performClick()
         assertTrue(verify)
         assertTrue(share)
@@ -228,7 +228,7 @@ class WeBackComponentsTest {
                     rootChecking = true,
                     onVerifyRoot = {},
                     onShareLog = {},
-                    onCopyLog = {},
+                    onOpenLog = {},
                     onOpenDetails = {},
                 )
             }
@@ -255,6 +255,20 @@ class WeBackComponentsTest {
         assertTrue(dismissed)
         rule.onNodeWithText("I accept and run now").performClick()
         assertTrue(confirmed)
+    }
+
+    @Test
+    fun logDialogShowsLogAndCloses() {
+        var dismissed = false
+        rule.setContent {
+            WeBackTheme {
+                LogDialog(log = "ROOT DONE\nuid=0(root)", onDismiss = { dismissed = true })
+            }
+        }
+        rule.onNodeWithText("Log").assertExists()
+        rule.onNodeWithText("ROOT DONE\nuid=0(root)").assertExists()
+        rule.onNodeWithText("Close").performClick()
+        assertTrue(dismissed)
     }
 
     @Test

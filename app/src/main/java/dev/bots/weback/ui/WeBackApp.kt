@@ -192,6 +192,7 @@ fun WeBackApp() {
     var rebootMessage by remember { mutableStateOf("") }
     var tabIndex by remember { mutableStateOf(0) }
     var showRunConfirm by remember { mutableStateOf(false) }
+    var showLogDialog by remember { mutableStateOf(false) }
     val rootOutcome = OutcomeClassifier.classify(rootLog)
     val methodSpec = methodCatalog.byId(selectedMethod)
     val target = DeviceTarget(
@@ -412,7 +413,7 @@ fun WeBackApp() {
                                     rootChecking = rootChecking,
                                     onVerifyRoot = verifyRoot,
                                     onShareLog = { shareLog(context, rootLog) },
-                                    onCopyLog = { copyLog(context, rootLog) },
+                                    onOpenLog = { showLogDialog = true },
                                     onOpenDetails = { tabIndex = 1 },
                                 )
                                 NextStepsCard(
@@ -457,7 +458,7 @@ fun WeBackApp() {
                                 log = rootLog,
                                 onSelectMethod = { if (!rootRunning) selectedMethod = it },
                                 onShareLog = { shareLog(context, rootLog) },
-                                onCopyLog = { copyLog(context, rootLog) },
+                                onOpenLog = { showLogDialog = true },
                             )
                             LedgerCard(
                                 entries = ledgerEntries,
@@ -482,8 +483,38 @@ fun WeBackApp() {
                     onDismiss = { showRunConfirm = false },
                 )
             }
+            if (showLogDialog) {
+                LogDialog(log = rootLog, onDismiss = { showLogDialog = false })
+            }
         }
     }
+}
+
+@Composable
+internal fun LogDialog(log: String, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Log") },
+        text = {
+            Text(
+                log,
+                style = MaterialTheme.typography.bodySmall,
+                fontFamily = FontFamily.Monospace,
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            )
+        },
+        confirmButton = {
+            Button(onClick = onDismiss) {
+                Text("Close")
+            }
+        },
+        dismissButton = {
+            Button(onClick = { copyLog(context, log) }) {
+                Text("Copy")
+            }
+        },
+    )
 }
 
 @Composable
@@ -870,7 +901,7 @@ internal fun ResultCard(
     rootChecking: Boolean,
     onVerifyRoot: () -> Unit,
     onShareLog: () -> Unit,
-    onCopyLog: () -> Unit,
+    onOpenLog: () -> Unit,
     onOpenDetails: () -> Unit,
 ) {
     val failure = OutcomeClassifier.failureReason(log)
@@ -956,11 +987,11 @@ internal fun ResultCard(
                 Text("Share log")
             }
             Button(
-                onClick = onCopyLog,
+                onClick = onOpenLog,
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(12.dp),
             ) {
-                Text("Copy log")
+                Text("Open log")
             }
         }
         Button(
@@ -1477,7 +1508,7 @@ private fun RootCard(
     log: String,
     onSelectMethod: (String) -> Unit,
     onShareLog: () -> Unit,
-    onCopyLog: () -> Unit,
+    onOpenLog: () -> Unit,
 ) {
     SectionCard(
         "Root",
@@ -1537,10 +1568,10 @@ private fun RootCard(
                         Text("Share log")
                     }
                     Button(
-                        onClick = onCopyLog,
+                        onClick = onOpenLog,
                         shape = RoundedCornerShape(12.dp),
                     ) {
-                        Text("Copy log")
+                        Text("Open log")
                     }
                 }
             }
