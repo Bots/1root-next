@@ -44,7 +44,7 @@ object AssetDeployer {
         val apk = context.applicationInfo.sourceDir
         val zipPaths = names.joinToString(" ") { "'assets/${it.replace("'", "'\\''")}'" }
         val tmp = "$work/assets.tmp"
-        val move = names.joinToString(" ") { path ->
+        val move = names.joinToString(" && ") { path ->
             "mkdir -p \"$dir/$(dirname ${shellQuote(path)})\" && mv -f \"$tmp/assets/$path\" \"$dir/$path\""
         }
         val cmd =
