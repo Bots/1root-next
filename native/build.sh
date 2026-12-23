@@ -25,15 +25,15 @@ echo "CC ko_patch.c"
 "$CC" $CFLAGS -Dmain=ko_patch_cli -c "$HERE/ko_patch.c" -o "$OBJ/ko_patch.o"
 
 echo "LD libmagicroot.so"
-"$CC" -shared -pthread -Wl,-soname,libmagicroot.so -Wl,-z,max-page-size=16384 \
+"$CC" -shared -s -pthread -Wl,-soname,libmagicroot.so -Wl,-z,max-page-size=16384 \
     -o "$OUT/libmagicroot.so" "$OBJ/cve98260.o" "$OBJ/ksu_endgame.o" "$OBJ/ko_patch.o"
 
 echo "CC magicroot"
-"$CC" -O2 -g0 -fPIE -pie -pthread -Wall -Wextra -Wl,-z,max-page-size=16384 \
+"$CC" -O2 -g0 -s -fPIE -pie -pthread -Wall -Wextra -Wl,-z,max-page-size=16384 \
     -o "$OUT/magicroot" "$HERE/launcher.c" "$OBJ/ksu_endgame.o" "$OBJ/ko_patch.o" -ldl
 
 echo "CC uid0"
-"$CC" -O2 -g0 -fPIE -pie -pthread -Wall -Wextra -Wno-unused-parameter \
+"$CC" -O2 -g0 -s -fPIE -pie -pthread -Wall -Wextra -Wno-unused-parameter \
     -Wl,-z,max-page-size=16384 -o "$OUT/uid0" "$HERE/uid0.c"
 
 echo "CC 99491 engine"
