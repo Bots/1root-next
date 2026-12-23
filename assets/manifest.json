@@ -663,13 +663,13 @@
     },
     {
       "path": "libmagicroot.so",
-      "sha256": "5fdf49a3705dae6ae394f8727d2df5f276cf8d03f9a2582a58e5b87db4e5c8f0",
-      "size": 113704
+      "sha256": "d042f1b7d7b9924c1a57845e83ad1a2526972378e11b02119d94b3bc2073f96e",
+      "size": 102384
     },
     {
       "path": "magicroot",
-      "sha256": "2241ad2bfb6fcb16f7c0b15898c9a92b0db71505260e3522f36fa50af6df90b6",
-      "size": 16656
+      "sha256": "e09baaea3dd44fa99870cf65885e94927549cecdc103ad6be0dd5357d407ad45",
+      "size": 13608
     },
     {
       "path": "methods.json",
@@ -1063,8 +1063,8 @@
     },
     {
       "path": "uid0",
-      "sha256": "2241d0c14be209af03844b2c847923d6ee96438bb63a044c537bbf0ac92cc824",
-      "size": 79352
+      "sha256": "845249f09456522fb7dc0d88c04d37e124daef4d5aebdc25d65df8ea1f049131",
+      "size": 71280
     },
     {
       "path": "verify_module.sh",

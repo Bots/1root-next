@@ -3,8 +3,9 @@
 Status: phases 0-4 largely landed (scaffold, catalog, transport, orchestration, UI through
 PR #33; T2.2 deploy manifest landed); phase 5 native/assets consolidation in progress
 (T5.4 module SHA-256 pins landed, T5.1 native sources imported and build with NDK r28c,
-T5.2 shared endgame landed); phase 6 port tooling/release remains. Prebuilt binaries are
-kept as oracle until device verification; T5.3 size budget and UI tests are still open.
+T5.2 shared endgame landed, T5.3 size budget landed); phase 6 port tooling/release
+remains. Prebuilt binaries are kept as oracle until device verification; UI tests are
+still open.
 
 WeBack is device agnostic: devices, builds, exploits, and methods are data (profiles and
 methods JSON). Samsung/S26 references below are current example data, not hardcoded app
@@ -286,9 +287,11 @@ test. Paths are exact.
   KernelSU patch + load + GRANT_ROOT + ksud install + feature policy; both the 98260 path
   (`cve98260.c`/`launcher.c`) and the 99491 adapter (`endgame99491.c`) call it, and
   `root_stage.sh` is gone. Test: `pytest` for the su-request policy + host ELF tests.
-- T5.3 R8 minify + `shrinkResources` (release), strip native binaries, size budget
-  (<10 MB APK), APK content assertions in CI. Test: `./gradlew :app:assembleRelease` +
-  `scripts/verify_assets.py --apk`.
+- T5.3 (done) R8 minify + `shrinkResources` (release), strip native binaries (`-s` in
+  `native/build.sh`, `llvm-strip` on the oracle assets), size budget (<10 MB APK),
+  `scripts/verify_assets.py --apk` asserts required assets, manifest hashes, stripped
+  binaries, and size. Test: `./gradlew :app:assembleRelease` + `scripts/verify_assets.py
+  --apk` + `tests/python/test_verify_assets.py`.
 - T5.4 Safety pins (done): module SHA-256 verified in both paths (not just 99491); fail
   closed on mismatch. Test: `tests/shell/test_module_hash.sh` (corrupted module, missing
   entry, missing manifest).
