@@ -2,8 +2,9 @@
 
 Status: phases 0-4 largely landed (scaffold, catalog, transport, orchestration, UI through
 PR #33; T2.2 deploy manifest landed); phase 5 native/assets consolidation in progress
-(T5.4 module SHA-256 pins landed); phase 6 port tooling/release remains. T5.1 native
-sources and UI tests are still open.
+(T5.4 module SHA-256 pins landed, T5.1 native sources imported and build with NDK r28c);
+phase 6 port tooling/release remains. Prebuilt binaries are kept as oracle until device
+verification; T5.2 endgame unification, T5.3 size budget and UI tests are still open.
 
 WeBack is device agnostic: devices, builds, exploits, and methods are data (profiles and
 methods JSON). Samsung/S26 references below are current example data, not hardcoded app
@@ -104,9 +105,10 @@ Engine:
 
 ### 1.4 Open gaps to close
 
-1. Native sources missing: `native/` not in repo; binaries prebuilt in assets. Module
-   SHA-256 pins now enforced for both paths via `assets/verify_module.sh` +
-   `assets/module-hashes.txt` (T5.4).
+1. Native sources imported under `native/` and build with NDK r28c (`native/build.sh`);
+   prebuilt binaries are kept as oracle until device verification. Module SHA-256 pins
+   now enforced for both paths via `assets/verify_module.sh` + `assets/module-hashes.txt`
+   (T5.4).
 2. UI tests missing (`app/src/androidTest` empty).
 3. Port tooling missing (`tools/port`).
 4. CI workflows missing (local build gate only).
@@ -274,10 +276,12 @@ test. Paths are exact.
 
 ### Phase 5: native/assets consolidation (next)
 
-- T5.1 Keep the prebuilt C engines initially (98260 + 99491) behind one CLI contract;
-  build both from source locally/CI with NDK r28c; track or build the `ksu-ko` modules
-  from pinned KernelSU-family source (RKP far-jump patch), pin SHA-256 in the manifest.
-  Test: `native/build.sh` + `sha256sum` check; host `ko_patch` tests against a fixture ELF.
+- T5.1 (sources imported, build verified) Keep the prebuilt C engines initially (98260 +
+  99491) behind one CLI contract; build both from source locally/CI with NDK r28c; track
+  or build the `ksu-ko` modules from pinned KernelSU-family source (RKP far-jump patch),
+  pin SHA-256 in the manifest. Test: `native/build.sh` (rebuilt hashes differ from
+  prebuilt; `--install` copies into assets and requires manifest regeneration); host
+  `ko_patch` tests against a fixture ELF (pending).
 - T5.2 Unify the endgame: one shared module for KernelSU patch + load + GRANT_ROOT + ksud
   install + feature policy, replacing `run.sh`/`root_stage.sh` + 99491 endgame duplication.
   Test: `pytest` for the su-request policy + host ELF tests.
@@ -306,7 +310,7 @@ test. Paths are exact.
 - Android UI/instrumented: `./gradlew :app:connectedDebugAndroidTest` (emulator, KVM)
 - Python tooling: `python3 -m pytest tools/ tests/` + `python3 tests/python/test_gen_manifest.py`
 - Shell: `shellcheck scripts/*.sh assets/*.sh` + `bash tests/shell/test_module_hash.sh`
-- Host C: `make -C native test` (ko_patch ELF fixture, protocol parsing)
+- Host C: `./native/build.sh` (NDK r28c, arm64-v8a) + `make -C native test` (ko_patch ELF fixture, protocol parsing)
 - Assets: `python3 scripts/verify_assets.py` (sha256 manifest, dedupe, size budget)
 - Emulator smoke: install, launch, fake engine run (DONE/PARKED/FAIL), screenshots
 - Device (only if available): SM-S948U real run for the verified profile
