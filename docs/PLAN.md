@@ -1,8 +1,9 @@
 # WeBack (weback) Plan
 
 Status: phases 0-4 largely landed (scaffold, catalog, transport, orchestration, UI through
-PR #33); phase 5 native/assets consolidation and phase 6 port tooling/release remain.
-T2.2 deploy manifest and UI tests are still open.
+PR #33); phase 5 native/assets consolidation in progress (T5.4 module SHA-256 pins
+landed); phase 6 port tooling/release remains. T2.2 deploy manifest and UI tests are still
+open.
 
 WeBack is device agnostic: devices, builds, exploits, and methods are data (profiles and
 methods JSON). Samsung/S26 references below are current example data, not hardcoded app
@@ -105,8 +106,9 @@ Engine:
 
 1. Deploy manifest T2.2 not landed: assets staged wholesale, no sha256 manifest for every
    asset/module.
-2. Native sources missing: `native/` not in repo; binaries prebuilt in assets; module
-   SHA-256 pin on the 98260 path not enforced (T5.4).
+2. Native sources missing: `native/` not in repo; binaries prebuilt in assets. Module
+   SHA-256 pins now enforced for both paths via `assets/verify_module.sh` +
+   `assets/module-hashes.txt` (T5.4).
 3. UI tests missing (`app/src/androidTest` empty).
 4. Port tooling missing (`tools/port`).
 5. CI workflows missing (local build gate only).
@@ -283,8 +285,9 @@ test. Paths are exact.
 - T5.3 R8 minify + `shrinkResources` (release), strip native binaries, size budget
   (<10 MB APK), APK content assertions in CI. Test: `./gradlew :app:assembleRelease` +
   `scripts/verify_assets.py --apk`.
-- T5.4 Safety pins: module SHA-256 verified in both paths (not just 99491); fail closed on
-  mismatch. Test: host test with a corrupted module.
+- T5.4 Safety pins (done): module SHA-256 verified in both paths (not just 99491); fail
+  closed on mismatch. Test: `tests/shell/test_module_hash.sh` (corrupted module, missing
+  entry, missing manifest).
 
 ### Phase 6: port tooling, docs, release
 
@@ -303,7 +306,7 @@ test. Paths are exact.
 - JVM: `./gradlew :core:test :framework:test :app:testDebugUnitTest`
 - Android UI/instrumented: `./gradlew :app:connectedDebugAndroidTest` (emulator, KVM)
 - Python tooling: `python3 -m pytest tools/ tests/`
-- Shell: `shellcheck scripts/*.sh assets/scripts/*.sh` + `pytest tests/shell/`
+- Shell: `shellcheck scripts/*.sh assets/*.sh` + `bash tests/shell/test_module_hash.sh`
 - Host C: `make -C native test` (ko_patch ELF fixture, protocol parsing)
 - Assets: `python3 scripts/verify_assets.py` (sha256 manifest, dedupe, size budget)
 - Emulator smoke: install, launch, fake engine run (DONE/PARKED/FAIL), screenshots

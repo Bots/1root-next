@@ -171,7 +171,7 @@ personal GitHub for now:
   line protocol, one `ko_patch`.
 - One profile catalog (`profiles.json`) consumed by Kotlin and shell; exact match with
   model tie-break.
-- Safety: SHA-256 manifest for every staged asset and module on both paths, precheck
+- Safety: SHA-256 module pins for both paths (full asset manifest pending), precheck
   before run, boot_id journal, refuse same-boot rerun after PARKED, never clean a parked
   launcher.
 - Leaner: AndroidX Compose + Material3, Shizuku isolated behind a transport, R8

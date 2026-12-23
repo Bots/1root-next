@@ -9,6 +9,7 @@ D=$(cd "$(dirname "$0")" && pwd)
 # The exec'd CAP_SYS_MODULE child may not be the owner of this directory and
 # may lack CAP_DAC_OVERRIDE; keep the work directory traversable for it.
 chmod 755 "$D" 2>/dev/null || true
+. "$D/verify_module.sh"
 
 # Exploit dispatcher: 98260 (default) or 99491 (Wacom HID UAF).
 if [ "${CVE_EXPLOIT_MODE:-98260}" = "99491" ]; then
@@ -199,6 +200,10 @@ else
         rm -f "$CACHE/ksud.tmp" "$CACHE/kernelsu.ko.tmp" "$CACHE/key.tmp"
         echo "[ksu] cache store skipped"
     fi
+fi
+if ! verify_module_hash "$D/kernelsu.ko" "$D/module-hashes.txt" "ksu-ko/${KMI}_kernelsu.ko"; then
+    echo "FAIL=module_hash_check"
+    exit 1
 fi
 echo "[ksu] manager=$MGR ko=$(ls -l "$D/kernelsu.ko" | awk '{print $5}')B kmi=$KMI ko_source=$([ -s "$BUNDLED_KO" ] && echo bundled || echo manager/cache)"
 # major.minor.patch fallback.  ko_patch additionally validates the header

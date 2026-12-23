@@ -31,6 +31,8 @@ When `assets/modules/*.ko` or `ksu-ko/*.ko` binaries are added, record for each 
 
 Current pinned hashes: 99491 module `0a45fdd0e95a3bbf7776a6e404dfd4d736590ed6ef9e3b817696802839215ec2`
 (6.12/6.6) and `00a4cd9a77cd3ad7089739baf646328f2b3e4e6a750aa72715f5631b2e81a6d2` (6.1).
+Bundled `ksu-ko` module hashes live in `assets/module-hashes.txt` and are enforced by
+`assets/verify_module.sh` before load.
 GPL-3.0 requires source availability for the corresponding binary; ship the source links and
 build instructions, and keep `licenses/GPL-3.0.txt`.
 
