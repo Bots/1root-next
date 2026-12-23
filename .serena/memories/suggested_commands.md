@@ -13,4 +13,4 @@ Run from `/home/bots/Work/weback` unless noted.
 - adb: `~/Android/Sdk/platform-tools/adb` (not on PATH by default)
 - Emulator AVDs: export `ANDROID_AVD_HOME=$HOME/.config/.android/avd` (XDG_CONFIG_HOME trap)
 - gh: active account `Bots`; `gh pr create --base main --head <branch>`; merge `gh pr merge --squash --delete-branch`
-- S26 reference clone: `git clone --depth 1 --branch v2.2 https://github.com/jonrazta89/1Root-S26.git`
+- Source checkout (optional oracle): `git clone --depth 1 --branch v2.2 https://github.com/jonrazta89/1Root-S26.git`

@@ -13,7 +13,8 @@ object PrecheckReader {
         val release = transport.exec("uname -r").stdout.trim()
         val model = transport.exec("getprop ro.product.model").stdout.trim()
         val sdk = transport.exec("getprop ro.build.version.sdk").stdout.trim().toIntOrNull()
-        val oneui = transport.exec("getprop ro.build.version.oneui").stdout.trim().ifEmpty { null }
+        // Optional vendor OS version (for example OneUI on Samsung builds); empty elsewhere.
+        val vendorOs = transport.exec("getprop ro.build.version.oneui").stdout.trim().ifEmpty { null }
         val tracefs = transport.exec(
             "test -d /sys/kernel/tracing -o -d /sys/kernel/debug/tracing && echo 1 || echo 0"
         ).stdout.trim() == "1"
@@ -30,7 +31,7 @@ object PrecheckReader {
             kernelRelease = release,
             model = model,
             sdk = sdk,
-            oneui = oneui,
+            vendorOs = vendorOs,
             tracefs = tracefs,
             tracingOn = tracingOn,
             slabinfoReadable = slabinfo,

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Generate assets/profiles.json and deduped assets/syms/ from S26 reference v2.2 data.
+"""Generate assets/profiles.json and deduped assets/syms/ from source checkout data.
 
 Derived data only: profile offsets/syms, build metadata and verification flags are
-reused from the S26 reference MIT-licensed repository; no S26 reference code is copied.
+reused from the MIT-licensed source repository; no source code is copied.
 """
 from __future__ import annotations
 

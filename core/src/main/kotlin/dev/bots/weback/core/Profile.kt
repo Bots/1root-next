@@ -1,5 +1,6 @@
 package dev.bots.weback.core
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -11,7 +12,7 @@ data class Profile(
     val models: List<String> = emptyList(),
     val family: String? = null,
     val android: String? = null,
-    val oneui: String? = null,
+    @SerialName("oneui") val vendorOs: String? = null,
     val beta: String? = null,
     val verified: Boolean = false,
     val verifiedMethods: List<String> = emptyList(),

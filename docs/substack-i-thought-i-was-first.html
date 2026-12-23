@@ -143,7 +143,7 @@ getenforce -&gt; Enforcing
 <li>Proof over promises. Local runs record rooted, parked, failed, or unknown. Only entries promoted after manual confirmation are claimed as verified.</li>
 <li>Safety is explicit. One victim per boot. PARKED=1 means stop. Root does not survive reboot. Fallback methods run on a fresh boot after a clean FAIL.</li>
 <li>Transparent assets. Staged assets and KernelSU modules are tracked with SHA-256 manifests. Logs are readable and shareable.</li>
-<li>Clean-room and reproducible. The S26 reference app is used as an oracle during bring-up. The framework is rebuilt with its own orchestration, catalog, protocol, and pinned assets.</li>
+<li>Clean-room and reproducible. The framework is rebuilt with its own orchestration, catalog, protocol, and pinned assets.</li>
 </ul>
 
 <p>I want the app to show what it knows about the device, what profile matched, which method is being used, what the manager is, and what happened at the end. I want the log to be readable. I want the assets to be traceable. I want the whole thing to feel less like a mystery box and more like a tool.</p>

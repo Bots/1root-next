@@ -37,7 +37,7 @@ class EngineEnvTest {
                 method = ExploitMethod.U99491,
                 managerPackage = "com.rifsxd.ksunext",
                 appId = "dev.bots.weback",
-                libPath = "/data/local/tmp/weback/s26u_99491",
+                libPath = "/data/local/tmp/weback/99491_engine",
             )
         )
         assertEquals("99491", env["CVE_EXPLOIT_MODE"])

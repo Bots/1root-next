@@ -20,7 +20,7 @@ object RootRunner {
         val apk = context.applicationInfo.sourceDir
         val deploy = transport.exec(
             "mkdir -p $WORK && unzip -o '$apk' 'assets/*' -d $WORK >/dev/null 2>&1 && " +
-                "chmod 755 $WORK/assets/*.sh $WORK/assets/s26u_99491 $WORK/assets/magicroot " +
+                "chmod 755 $WORK/assets/*.sh $WORK/assets/99491_engine $WORK/assets/magicroot " +
                 "$WORK/assets/uid0 $WORK/assets/libmagicroot.so && echo OK || echo FAIL",
             60_000,
         )

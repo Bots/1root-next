@@ -4,7 +4,7 @@ data class PrecheckFacts(
     val kernelRelease: String,
     val model: String,
     val sdk: Int?,
-    val oneui: String?,
+    val vendorOs: String?,
     val tracefs: Boolean,
     val tracingOn: Boolean,
     val slabinfoReadable: Boolean,
@@ -30,7 +30,7 @@ object PrecheckEvaluator {
         if (!facts.slabinfoReadable) issues += "/proc/slabinfo not readable"
         if (!facts.selinuxEnforcing) issues += "SELinux is not enforcing"
         if (facts.bootId.isNullOrBlank()) issues += "boot_id missing"
-        if (!facts.managerInstalled) issues += "KernelSU/OneSU manager not installed"
+        if (!facts.managerInstalled) issues += "KernelSU-family manager not installed"
         if (!facts.shizukuGranted) issues += "Shizuku shell permission not granted"
         return PrecheckReport(issues.isEmpty(), issues)
     }
