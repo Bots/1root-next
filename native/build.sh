@@ -19,16 +19,18 @@ CFLAGS="-O2 -g0 -fPIC -pthread -Wall -Wextra -Wno-unused-parameter -I$HERE"
 
 echo "CC cve98260.c"
 "$CC" $CFLAGS -c "$HERE/cve98260.c" -o "$OBJ/cve98260.o"
+echo "CC ksu_endgame.c"
+"$CC" $CFLAGS -c "$HERE/ksu_endgame.c" -o "$OBJ/ksu_endgame.o"
 echo "CC ko_patch.c"
 "$CC" $CFLAGS -Dmain=ko_patch_cli -c "$HERE/ko_patch.c" -o "$OBJ/ko_patch.o"
 
 echo "LD libmagicroot.so"
 "$CC" -shared -pthread -Wl,-soname,libmagicroot.so -Wl,-z,max-page-size=16384 \
-    -o "$OUT/libmagicroot.so" "$OBJ/cve98260.o" "$OBJ/ko_patch.o"
+    -o "$OUT/libmagicroot.so" "$OBJ/cve98260.o" "$OBJ/ksu_endgame.o" "$OBJ/ko_patch.o"
 
 echo "CC magicroot"
 "$CC" -O2 -g0 -fPIE -pie -pthread -Wall -Wextra -Wl,-z,max-page-size=16384 \
-    -o "$OUT/magicroot" "$HERE/launcher.c" -ldl
+    -o "$OUT/magicroot" "$HERE/launcher.c" "$OBJ/ksu_endgame.o" "$OBJ/ko_patch.o" -ldl
 
 echo "CC uid0"
 "$CC" -O2 -g0 -fPIE -pie -pthread -Wall -Wextra -Wno-unused-parameter \
@@ -40,7 +42,7 @@ CFLAGS99491="-O2 -Wall -Wextra -Wno-unused-parameter -Wno-unused-function -I$HER
 "$CC" $CFLAGS99491 -c "$HERE/hold99491.c" -o "$OBJ/hold99491.o"
 "$CC" $CFLAGS99491 -c "$HERE/endgame99491.c" -o "$OBJ/endgame99491.o"
 "$CC" -O2 -static -s -o "$OUT/99491_engine" \
-    "$OBJ/exp99491.o" "$OBJ/hold99491.o" "$OBJ/endgame99491.o" "$OBJ/ko_patch.o"
+    "$OBJ/exp99491.o" "$OBJ/hold99491.o" "$OBJ/endgame99491.o" "$OBJ/ksu_endgame.o" "$OBJ/ko_patch.o"
 
 chmod 755 "$OUT/magicroot" "$OUT/uid0" "$OUT/99491_engine"
 echo "built $OUT/libmagicroot.so, $OUT/magicroot, $OUT/uid0, $OUT/99491_engine"

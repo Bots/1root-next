@@ -11,7 +11,6 @@ object AssetPlanner {
         "run.sh",
         "run_99491.sh",
         "run_a55.sh",
-        "root_stage.sh",
         "clean.sh",
         "verify_module.sh",
         "module-hashes.txt",

@@ -2,9 +2,9 @@
 
 Status: phases 0-4 largely landed (scaffold, catalog, transport, orchestration, UI through
 PR #33; T2.2 deploy manifest landed); phase 5 native/assets consolidation in progress
-(T5.4 module SHA-256 pins landed, T5.1 native sources imported and build with NDK r28c);
-phase 6 port tooling/release remains. Prebuilt binaries are kept as oracle until device
-verification; T5.2 endgame unification, T5.3 size budget and UI tests are still open.
+(T5.4 module SHA-256 pins landed, T5.1 native sources imported and build with NDK r28c,
+T5.2 shared endgame landed); phase 6 port tooling/release remains. Prebuilt binaries are
+kept as oracle until device verification; T5.3 size budget and UI tests are still open.
 
 WeBack is device agnostic: devices, builds, exploits, and methods are data (profiles and
 methods JSON). Samsung/S26 references below are current example data, not hardcoded app
@@ -41,8 +41,8 @@ Engines:
 - KernelSU endgame: the same primitive appends three writes: `selinux_state - 7`
   (permissive), `cred + 0x40` (`cap_effective`, bit 16), `cred + 8` (loader uid/gid,
   `setfsuid(0)`). The exec'd child loads a patched `kernelsu.ko` (`finit_module` /
-  `init_module`, `allow_shell=1`) and `run.sh` / `root_stage.sh` install `ksud`, set
-  KernelSU features, restore enforcing.
+  `init_module`, `allow_shell=1`) and the shared endgame (`native/ksu_endgame.c`) installs
+  `ksud`, sets KernelSU features, restores enforcing.
 
 Constraints: process must run as Android `shell` (uid 2000) for tracefs and
 `/proc/slabinfo`; exact `uname -r` profile match; KASLR slide calibrated at runtime from
@@ -89,8 +89,8 @@ Engine:
   `magicroot` launcher, `uid0`, static `99491_engine` (99491 engine + hold + endgame +
   ko_patch). `ko_patch` rewrites an ELF `.ko`: symbol relocation by KASLR slide, vermagic,
   manager appid, noenforce, track_throne.
-- Assets: 5 shell scripts (`run.sh`, `run_99491.sh`, `run_a55.sh`, `root_stage.sh`,
-  `clean.sh`), `99491-profiles/*.profile` + `.ko-syms.txt`, `ko-syms` tables, 2 module bins,
+- Assets: 4 shell scripts (`run.sh`, `run_99491.sh`, `run_a55.sh`, `clean.sh`),
+  `99491-profiles/*.profile` + `.ko-syms.txt`, `ko-syms` tables, 2 module bins,
   `ksu-ko` modules, deduped `syms/` + `manifest.json`.
 - Orchestration: Kotlin -> Shizuku shell (uid 2000) -> deploy assets to
   `/data/local/tmp/weback` -> `run.sh` dispatches by `CVE_EXPLOIT_MODE` (98260 default,
@@ -108,7 +108,7 @@ Engine:
 1. Native sources imported under `native/` and build with NDK r28c (`native/build.sh`);
    prebuilt binaries are kept as oracle until device verification. Module SHA-256 pins
    now enforced for both paths via `assets/verify_module.sh` + `assets/module-hashes.txt`
-   (T5.4).
+   (T5.4); the shared endgame lives in `native/ksu_endgame.c` (T5.2).
 2. UI tests missing (`app/src/androidTest` empty).
 3. Port tooling missing (`tools/port`).
 4. CI workflows missing (local build gate only).
@@ -282,9 +282,10 @@ test. Paths are exact.
   pin SHA-256 in the manifest. Test: `native/build.sh` (rebuilt hashes differ from
   prebuilt; `--install` copies into assets and requires manifest regeneration); host
   `ko_patch` tests against a fixture ELF (pending).
-- T5.2 Unify the endgame: one shared module for KernelSU patch + load + GRANT_ROOT + ksud
-  install + feature policy, replacing `run.sh`/`root_stage.sh` + 99491 endgame duplication.
-  Test: `pytest` for the su-request policy + host ELF tests.
+- T5.2 (done) Unify the endgame: `native/ksu_endgame.c` is the one shared module for
+  KernelSU patch + load + GRANT_ROOT + ksud install + feature policy; both the 98260 path
+  (`cve98260.c`/`launcher.c`) and the 99491 adapter (`endgame99491.c`) call it, and
+  `root_stage.sh` is gone. Test: `pytest` for the su-request policy + host ELF tests.
 - T5.3 R8 minify + `shrinkResources` (release), strip native binaries, size budget
   (<10 MB APK), APK content assertions in CI. Test: `./gradlew :app:assembleRelease` +
   `scripts/verify_assets.py --apk`.

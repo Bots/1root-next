@@ -19,7 +19,7 @@ class AssetPlannerTest {
     fun plan98260StagesOnlyItsAssets() {
         val entries = AssetPlanner.plan(MethodRegistry.byId("98260"), s948, manifest)
         val paths = entries.map { it.path }
-        assertTrue(paths.containsAll(listOf("magicroot", "libmagicroot.so", "run.sh", "root_stage.sh")))
+        assertTrue(paths.containsAll(listOf("magicroot", "libmagicroot.so", "run.sh")))
         assertTrue(paths.contains("ksu-ko/android16-6.12_kernelsu.ko"))
         assertTrue(paths.contains("ko-syms-${s948.release}.txt"))
         assertTrue(paths.none { it == "99491_engine" || it == "99491-profiles/${s948.id}.profile" })
