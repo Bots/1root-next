@@ -5,8 +5,8 @@ PR #33; T2.2 deploy manifest landed); phase 5 native/assets consolidation in pro
 (T5.4 module SHA-256 pins landed, T5.1 native sources imported and build with NDK r28c,
 T5.2 shared endgame landed, T5.3 size budget landed); phase 6 port tooling/release
 started (T6.1 port.py, T6.2 docs, T6.3 release script landed). Prebuilt binaries are kept
-as oracle until device verification; emulator UI tests landed, SM-S948U on-device run
-pending.
+as oracle until device verification; emulator UI tests landed, SM-S948U on-device evidence
+observed (root live, uid=0, ksu context, Enforcing).
 
 WeBack is device agnostic: devices, builds, exploits, and methods are data (profiles and
 methods JSON). Samsung/S26 references below are current example data, not hardcoded app
@@ -314,9 +314,11 @@ test. Paths are exact.
 - T6.3 (landed) Release workflow: `scripts/release.sh` builds, verifies, signs with a
   user-supplied release keystore (never committed), prints SHA-256, and publishes a GitHub
   release when `TAG` is set; `.github/workflows/release.yml` runs it on `v*` tags.
-- T6.4 (emulator done) Final verification: emulator UI/build (`connectedDebugAndroidTest`
-  passes on `weback-test`); SM-S948U on-device run pending; record verified flags only
-  after real evidence.
+- T6.4 (device evidence) Final verification: emulator UI/build (`connectedDebugAndroidTest`
+  passes 32 tests on `weback-test`); SM-S948U on-device evidence observed on boot
+  `e538379e`: `su -c id` -> `uid=0(root) ... context=u:r:ksu:s0`, `/proc/modules` shows
+  `kernelsu ... Live`, SELinux Enforcing; debug APK installed and launched on SM-S948U.
+  Record verified flags only after real evidence.
 
 ## 5. Tests and validation
 
