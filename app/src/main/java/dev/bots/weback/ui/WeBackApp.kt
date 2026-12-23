@@ -1172,6 +1172,8 @@ private fun NextStepsCard(
             } else {
                 "Tap Verify root, or run su -c id in a terminal."
             },
+            "App grants" to "After a soft reboot, apps lose root until re-granted. " +
+                "Open the KernelSU manager Superuser list and re-enable apps that need root.",
             "Share evidence" to "Tap Share log and keep the output.",
             "Reboot note" to "Root is not persistent. After reboot, run ROOT NOW again.",
         )
