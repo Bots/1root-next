@@ -69,6 +69,8 @@ import dev.bots.weback.core.PixelSupport
 import dev.bots.weback.core.Profile
 import dev.bots.weback.core.ProfileCatalog
 import dev.bots.weback.core.ProfileCatalogCodec
+import dev.bots.weback.core.PixelGuidance
+import dev.bots.weback.core.PixelSupport
 import dev.bots.weback.core.ProfileMatcher
 import dev.bots.weback.data.Ledger
 import dev.bots.weback.data.RemoteData
