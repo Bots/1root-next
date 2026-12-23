@@ -56,7 +56,9 @@ class FrameworkTest {
     @Test
     fun classifierReadsOutcomes() {
         assertEquals(TestOutcome.ROOTED, OutcomeClassifier.classify("ROOT DONE"))
+        assertEquals(TestOutcome.ROOTED, OutcomeClassifier.classify("DONE"))
         assertEquals(TestOutcome.PARKED, OutcomeClassifier.classify("PARKED=1"))
+        assertEquals(TestOutcome.PARKED, OutcomeClassifier.classify("PARKED=1\nDONE"))
         assertEquals(TestOutcome.FAILED, OutcomeClassifier.classify("FAIL=missing_binary"))
         assertEquals(TestOutcome.UNKNOWN, OutcomeClassifier.classify("hello"))
         assertEquals("missing_binary", OutcomeClassifier.failureReason("FAIL=missing_binary"))

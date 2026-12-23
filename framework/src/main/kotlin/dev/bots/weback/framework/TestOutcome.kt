@@ -17,9 +17,9 @@ enum class TestOutcome(val id: String) {
 
 object OutcomeClassifier {
     fun classify(log: String): TestOutcome = when {
-        log.contains("ROOT DONE") -> TestOutcome.ROOTED
         log.contains("PARKED=1") -> TestOutcome.PARKED
         log.contains("FAIL=") -> TestOutcome.FAILED
+        log.lineSequence().any { it.trim() == "ROOT DONE" || it.trim() == "DONE" } -> TestOutcome.ROOTED
         else -> TestOutcome.UNKNOWN
     }
 
