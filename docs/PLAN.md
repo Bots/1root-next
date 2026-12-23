@@ -1,9 +1,9 @@
 # WeBack (weback) Plan
 
 Status: phases 0-4 largely landed (scaffold, catalog, transport, orchestration, UI through
-PR #33); phase 5 native/assets consolidation in progress (T5.4 module SHA-256 pins
-landed); phase 6 port tooling/release remains. T2.2 deploy manifest and UI tests are still
-open.
+PR #33; T2.2 deploy manifest landed); phase 5 native/assets consolidation in progress
+(T5.4 module SHA-256 pins landed); phase 6 port tooling/release remains. T5.1 native
+sources and UI tests are still open.
 
 WeBack is device agnostic: devices, builds, exploits, and methods are data (profiles and
 methods JSON). Samsung/S26 references below are current example data, not hardcoded app
@@ -104,15 +104,13 @@ Engine:
 
 ### 1.4 Open gaps to close
 
-1. Deploy manifest T2.2 not landed: assets staged wholesale, no sha256 manifest for every
-   asset/module.
-2. Native sources missing: `native/` not in repo; binaries prebuilt in assets. Module
+1. Native sources missing: `native/` not in repo; binaries prebuilt in assets. Module
    SHA-256 pins now enforced for both paths via `assets/verify_module.sh` +
    `assets/module-hashes.txt` (T5.4).
-3. UI tests missing (`app/src/androidTest` empty).
-4. Port tooling missing (`tools/port`).
-5. CI workflows missing (local build gate only).
-6. Docs `ARCHITECTURE.md` / `PORTING.md` missing; release keystore/workflow missing.
+2. UI tests missing (`app/src/androidTest` empty).
+3. Port tooling missing (`tools/port`).
+4. CI workflows missing (local build gate only).
+5. Docs `ARCHITECTURE.md` / `PORTING.md` missing; release keystore/workflow missing.
 
 ## 2. Design goals (what "better" means)
 
@@ -230,14 +228,15 @@ test. Paths are exact.
 - T1.3 Replace Kotlin `detectAutoProfile` and shell `pick_profile` with catalog lookup;
   delete the `case` fallback. Test: matcher returns the same profile for every fixture.
 
-### Phase 2: transport + deploy manifest (transport done, manifest open)
+### Phase 2: transport + deploy manifest (done)
 
 - T2.1 `platform/ShellTransport.kt`, `ShizukuShellTransport.kt`,
   `LocalShellTransport.kt`. Test: JVM fake transport + emulator `newProcess` smoke.
-- T2.2 `scripts/gen_manifest.py` -> `assets/manifest.json` (sha256 + size per asset);
-  `engine/AssetDeployer.kt`: stage only what the chosen profile/method needs, tmp+rename
-  atomically, verify sha256 on device, skip unchanged. Test: JVM plan tests (asset set for
-  98260 vs 99491), emulator deploy test.
+- T2.2 (done) `scripts/gen_manifest.py` -> `assets/manifest.json` (sha256 + size per asset);
+  `core/AssetManifest.kt`, `engine/AssetPlanner.kt`, `engine/AssetDeployer.kt`: stage only
+  what the chosen profile/method needs, tmp+rename atomically, verify sha256 on device,
+  skip unchanged. Test: JVM plan tests (asset set for 98260 vs 99491), manifest tests,
+  emulator deploy test (pending).
 - T2.3 Dedupe syms: canonical `syms/<release>.txt`, profiles reference it; remove duplicate
   groups. Test: `scripts/verify_assets.py` asserts unique hashes and manifest coverage.
 
@@ -305,7 +304,7 @@ test. Paths are exact.
 
 - JVM: `./gradlew :core:test :framework:test :app:testDebugUnitTest`
 - Android UI/instrumented: `./gradlew :app:connectedDebugAndroidTest` (emulator, KVM)
-- Python tooling: `python3 -m pytest tools/ tests/`
+- Python tooling: `python3 -m pytest tools/ tests/` + `python3 tests/python/test_gen_manifest.py`
 - Shell: `shellcheck scripts/*.sh assets/*.sh` + `bash tests/shell/test_module_hash.sh`
 - Host C: `make -C native test` (ko_patch ELF fixture, protocol parsing)
 - Assets: `python3 scripts/verify_assets.py` (sha256 manifest, dedupe, size budget)

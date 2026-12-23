@@ -1,6 +1,9 @@
 package dev.bots.weback.engine
 
 import android.content.Context
+import dev.bots.weback.core.Profile
+import dev.bots.weback.framework.MethodRegistry
+import dev.bots.weback.framework.MethodSpec
 import dev.bots.weback.managers.ManagerDetector
 import dev.bots.weback.managers.SuManagers
 import dev.bots.weback.transport.ShellTransport
@@ -14,17 +17,26 @@ object RootRunner {
         method: String = "99491",
         runner: String = "run.sh",
         mode: String = method,
+        methodSpec: MethodSpec? = null,
+        profile: Profile? = null,
         onStage: (String) -> Unit = {},
     ): String {
         onStage("Deploying assets...")
-        val apk = context.applicationInfo.sourceDir
-        val deploy = transport.exec(
-            "mkdir -p $WORK && unzip -o '$apk' 'assets/*' -d $WORK >/dev/null 2>&1 && " +
-                "chmod 755 $WORK/assets/*.sh $WORK/assets/99491_engine $WORK/assets/magicroot " +
-                "$WORK/assets/uid0 $WORK/assets/libmagicroot.so && echo OK || echo FAIL",
-            60_000,
-        )
-        if (deploy.stdout.trim() != "OK") return "deploy failed: ${deploy.stderr}"
+        val manifest = AssetDeployer.load(context)
+        val spec = methodSpec ?: MethodRegistry.byId(method)
+        val deploy = if (manifest.files.isEmpty()) {
+            val apk = context.applicationInfo.sourceDir
+            val result = transport.exec(
+                "mkdir -p $WORK && unzip -o '$apk' 'assets/*' -d $WORK >/dev/null 2>&1 && " +
+                    "chmod 755 $WORK/assets/*.sh $WORK/assets/99491_engine $WORK/assets/magicroot " +
+                    "$WORK/assets/uid0 $WORK/assets/libmagicroot.so && echo OK || echo FAIL",
+                60_000,
+            )
+            DeployResult(result.stdout.trim() == "OK", result.stderr)
+        } else {
+            AssetDeployer.deploy(context, transport, manifest, AssetPlanner.plan(spec, profile, manifest), WORK)
+        }
+        if (!deploy.ok) return "deploy failed: ${deploy.error}"
         val manager = ManagerDetector.installed(context).firstOrNull()?.packageName
         val env = buildString {
             if (manager != null) {

@@ -250,6 +250,8 @@ fun WeBackApp() {
                             selectedMethod,
                             methodSpec?.runner ?: "run.sh",
                             methodSpec?.engineMode() ?: selectedMethod,
+                            methodSpec = methodSpec,
+                            profile = (match as? MatchResult.Match)?.profile,
                             onStage = { rootStage = it },
                         )
                     }.getOrElse { "error: $it" }
