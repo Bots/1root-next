@@ -65,6 +65,8 @@ import dev.bots.weback.core.MatchResult
 import dev.bots.weback.core.Profile
 import dev.bots.weback.core.ProfileCatalog
 import dev.bots.weback.core.ProfileCatalogCodec
+import dev.bots.weback.core.PixelGuidance
+import dev.bots.weback.core.PixelSupport
 import dev.bots.weback.core.ProfileMatcher
 import dev.bots.weback.data.Ledger
 import dev.bots.weback.data.RemoteData
@@ -190,7 +192,26 @@ fun WeBackApp() {
             it.method == selectedMethod
     }
     val managers = remember { ManagerDetector.installed(context) }
-    var shizukuState by remember { mutableStateOf(ShizukuGate.state()) }
+    var shizukuState by remember {
+        mutableStateOf(ShizukuGate.state())
+    }
+    var pixelGuidance by remember {
+        mutableStateOf<PixelGuidance?>(null)
+    }
+    LaunchedEffect(shizukuState) {
+        if (shizukuState == ShizukuState.GRANTED) {
+            Thread {
+                val transport = ShizukuTransport()
+                val brand = transport.exec("getprop ro.product.brand").stdout.trim()
+                val model = transport.exec("getprop ro.product.model").stdout.trim()
+                val flashLocked = transport.exec("getprop ro.boot.flash.locked").stdout.trim()
+                val verifiedBoot = transport.exec("getprop ro.boot.verifiedbootstate").stdout.trim()
+                pixelGuidance = PixelSupport.guidance(model, brand, flashLocked, verifiedBoot)
+            }.start()
+        } else {
+            pixelGuidance = null
+        }
+    }
     var rootRunning by remember { mutableStateOf(false) }
     var rootLog by remember { mutableStateOf("") }
     var rootCheck by remember { mutableStateOf("") }
@@ -230,6 +251,8 @@ fun WeBackApp() {
         shizukuState == ShizukuState.NOT_GRANTED ->
             "Tap Request Shizuku permission and allow it."
         managers.isEmpty() -> "Install KernelSU or OneSU manager first."
+        profileId == null && pixelGuidance != null ->
+            "Pixel with unlocked bootloader: no exploit needed. Flash root from a PC, see the Pixel card."
         profileId == null -> "No exact profile match. Do not run yet."
         methodSpec?.verified != true -> "Select a method with public evidence."
         rootOutcome == TestOutcome.PARKED -> "PARKED=1. Reboot the phone before another run."
@@ -412,6 +435,9 @@ fun WeBackApp() {
                                 },
                                 onRoot = { showRunConfirm = true },
                             )
+                            pixelGuidance?.let {
+                                PixelCard(it)
+                            }
                             if (rootLog.isNotEmpty()) {
                                 ResultCard(
                                     outcome = rootOutcome,
@@ -1656,6 +1682,25 @@ private fun EnvironmentCard(
                 Text("Request Shizuku permission")
             }
         }
+    }
+}
+
+@Composable
+private fun PixelCard(guidance: PixelGuidance) {
+    SectionCard(
+        "Pixel",
+        subtitle = "Unlocked bootloader, no exploit needed",
+        badge = "PIXEL",
+        badgeColor = Mint,
+    ) {
+        guidance.steps.forEachIndexed { index, (title, detail) ->
+            NumberedStep(index + 1, title, detail)
+        }
+        Text(
+            "Want the exploit path instead? Help us add a Pixel profile. See docs/EXPANSION.md in the repo.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
