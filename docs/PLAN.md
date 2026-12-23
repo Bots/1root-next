@@ -269,15 +269,17 @@ test. Paths are exact.
 - T4.2 RootScreen: device/profile header (kernel, model, build, Android, vendor OS version
   if any, boot_id), Shizuku card, manager card, profile card (auto match + picker), method
   selector, deploy/run/clean buttons with progress, outcome banner.
-- T4.3 ProfilePicker: search, family grouping, tablets, badges (NEW / verified / unverified
-  / methods), mismatch warning dialog, scroll-to-accept disclaimer.
+- T4.3 (landed) ProfilePicker: `ProfilePickerDialog` with search, family grouping, tablets,
+  badges (NEW / verified / untested / methods), and a mismatch warning dialog; manual pick
+  overrides the auto match. Scroll-to-accept disclaimer remains to be added.
 - T4.4 ConsoleScreen: live log with filter, copy, share/export (FileProvider or SAF), run
   history; InfoScreen: credits, licenses, links, version.
 - T4.5 (landed) UI tests: `WeBackUiTest.kt` covers splash Continue and the Root/Details
   tabs; `WeBackComponentsTest.kt` covers the disclaimer gate (`RunConfirmDialog`), button
   states (`PrimaryActionCard`), outcome dialogs (`ResultCard`), and the open-log dialog
-  (`LogDialog`, with Copy inside). `./gradlew :app:connectedDebugAndroidTest` passes 19
-  tests on the `weback-test` emulator. Picker selection remains to be added.
+  (`LogDialog`, with Copy inside), and the profile picker (`ProfilePickerTest`).
+  `./gradlew :app:connectedDebugAndroidTest` passes 24 tests on the `weback-test`
+  emulator.
 
 ### Phase 5: native/assets consolidation (next)
 

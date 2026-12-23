@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -28,6 +29,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
@@ -48,6 +50,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -59,6 +62,7 @@ import kotlinx.coroutines.withContext
 import dev.bots.weback.R
 import dev.bots.weback.core.LedgerEntry
 import dev.bots.weback.core.MatchResult
+import dev.bots.weback.core.Profile
 import dev.bots.weback.core.ProfileCatalog
 import dev.bots.weback.core.ProfileCatalogCodec
 import dev.bots.weback.core.ProfileMatcher
@@ -158,11 +162,15 @@ fun WeBackApp() {
             )
         }
     }
-    val plannedMethods = remember(match, methodCatalog) {
-        when (match) {
+    var pickedProfile by remember { mutableStateOf<Profile?>(null) }
+    val effectiveMatch: MatchResult? = pickedProfile?.let {
+        MatchResult.Match(it, "manual pick")
+    } ?: match
+    val plannedMethods = remember(effectiveMatch, methodCatalog) {
+        when (effectiveMatch) {
             is MatchResult.Match -> RootFramework.plan(
-                match.profile.methods,
-                match.profile.verifiedMethods,
+                effectiveMatch.profile.methods,
+                effectiveMatch.profile.verifiedMethods,
                 catalog = methodCatalog,
             ).map { it.method.id }
             else -> methodCatalog.methods.map { it.id }
@@ -171,7 +179,7 @@ fun WeBackApp() {
     var selectedMethod by remember(plannedMethods) {
         mutableStateOf(plannedMethods.firstOrNull() ?: "99491")
     }
-    val profileId = (match as? MatchResult.Match)?.profile?.id
+    val profileId = (effectiveMatch as? MatchResult.Match)?.profile?.id
     val ledger = remember { Ledger(context) }
     var ledgerEntries by remember { mutableStateOf(ledger.load()) }
     val verifiedHere = ledgerEntries.any {
@@ -193,6 +201,7 @@ fun WeBackApp() {
     var tabIndex by remember { mutableStateOf(0) }
     var showRunConfirm by remember { mutableStateOf(false) }
     var showLogDialog by remember { mutableStateOf(false) }
+    var showPicker by remember { mutableStateOf(false) }
     val rootOutcome = OutcomeClassifier.classify(rootLog)
     val methodSpec = methodCatalog.byId(selectedMethod)
     val target = DeviceTarget(
@@ -254,7 +263,7 @@ fun WeBackApp() {
                             methodSpec?.runner ?: "run.sh",
                             methodSpec?.engineMode() ?: selectedMethod,
                             methodSpec = methodSpec,
-                            profile = (match as? MatchResult.Match)?.profile,
+                            profile = (effectiveMatch as? MatchResult.Match)?.profile,
                             onStage = { rootStage = it },
                         )
                     }.getOrElse { "error: $it" }
@@ -466,7 +475,7 @@ fun WeBackApp() {
                                 onShare = { shareLedger(context, ledgerEntries) },
                             )
                             DeviceCard(device)
-                            ProfileCard(match, verifiedHere)
+                            ProfileCard(effectiveMatch, verifiedHere, onPick = { showPicker = true })
                         }
                         Spacer(Modifier.height(10.dp))
                     }
@@ -486,7 +495,153 @@ fun WeBackApp() {
             if (showLogDialog) {
                 LogDialog(log = rootLog, onDismiss = { showLogDialog = false })
             }
+            if (showPicker) {
+                ProfilePickerDialog(
+                    catalog = catalog,
+                    currentProfileId = profileId,
+                    deviceRelease = device.kernelRelease,
+                    deviceModel = device.model,
+                    onSelect = {
+                        pickedProfile = it
+                        showPicker = false
+                    },
+                    onDismiss = { showPicker = false },
+                )
+            }
         }
+    }
+}
+
+@Composable
+internal fun ProfilePickerDialog(
+    catalog: ProfileCatalog?,
+    currentProfileId: String?,
+    deviceRelease: String,
+    deviceModel: String,
+    onSelect: (Profile) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var query by remember { mutableStateOf("") }
+    var pending by remember { mutableStateOf<Profile?>(null) }
+    val profiles = catalog?.profiles.orEmpty()
+    val filtered = profiles.filter { profile ->
+        val q = query.trim()
+        q.isEmpty() || profile.id.contains(q, true) || profile.release.contains(q, true) ||
+            profile.models.any { it.contains(q, true) } ||
+            (profile.family ?: "").contains(q, true)
+    }
+    val groups = filtered.groupBy { it.family ?: "Other" }.toSortedMap()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Pick profile") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    label = { Text("Search id, release, model, family") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 420.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    groups.forEach { (family, list) ->
+                        Text(
+                            family,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Mint,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        list.forEach { profile ->
+                            val active = profile.id == currentProfileId
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("profile-${profile.id}")
+                                    .background(
+                                        if (active) Color(0xFF172230) else MaterialTheme.colorScheme.surfaceVariant,
+                                        RoundedCornerShape(10.dp),
+                                    )
+                                    .clickable { pending = profile }
+                                    .padding(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(
+                                        profile.id,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    if (profile.beta != null) StatusPill("NEW", Sky)
+                                    if (profile.verified) StatusPill("VERIFIED", Mint)
+                                    else StatusPill("UNTESTED", Amber)
+                                    if (profile.tablet) StatusPill("TABLET", Sky)
+                                }
+                                Text(
+                                    profile.release,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    profile.models.joinToString(", ").ifEmpty { "no models" },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    "methods: " + profile.methods.joinToString(", ").ifEmpty { "none" },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                    if (filtered.isEmpty()) {
+                        Text("No profiles match.", style = MaterialTheme.typography.bodySmall, color = Amber)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = onDismiss) {
+                Text("Close")
+            }
+        },
+    )
+    pending?.let { profile ->
+        val mismatch = profile.release.trim() != deviceRelease.trim()
+        AlertDialog(
+            onDismissRequest = { pending = null },
+            title = { Text(if (mismatch) "Profile mismatch" else "Use profile") },
+            text = {
+                Text(
+                    if (mismatch) {
+                        "This profile is for ${profile.release}. Your device reports " +
+                            "$deviceRelease ($deviceModel). Using it may brick your phone."
+                    } else {
+                        "Use ${profile.id} for ${profile.release}."
+                    },
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    pending = null
+                    onSelect(profile)
+                }) {
+                    Text("Use anyway")
+                }
+            },
+            dismissButton = {
+                Button(onClick = { pending = null }) {
+                    Text("Cancel")
+                }
+            },
+        )
     }
 }
 
@@ -1257,7 +1412,7 @@ private fun DeviceCard(device: DeviceSnapshot) {
 }
 
 @Composable
-private fun ProfileCard(match: MatchResult?, verifiedHere: Boolean) {
+private fun ProfileCard(match: MatchResult?, verifiedHere: Boolean, onPick: () -> Unit) {
     SectionCard(
         "Profile",
         subtitle = "Matched against bundled catalog",
@@ -1290,6 +1445,12 @@ private fun ProfileCard(match: MatchResult?, verifiedHere: Boolean) {
                 "ambiguous (${match.candidates.size} candidates)",
             )
             is MatchResult.NoMatch -> InfoLine("PROFILE", match.reason)
+        }
+        Button(
+            onClick = onPick,
+            shape = RoundedCornerShape(12.dp),
+        ) {
+            Text("Pick profile")
         }
     }
 }
@@ -1791,7 +1952,7 @@ private fun MethodSelectorChip(
 }
 
 @Composable
-private fun StatusPill(text: String, color: Color) {
+internal fun StatusPill(text: String, color: Color) {
     Text(
         text,
         color = Color(0xFF04130A),
