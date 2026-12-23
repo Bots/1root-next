@@ -4,8 +4,8 @@ Status: phases 0-4 largely landed (scaffold, catalog, transport, orchestration, 
 PR #33; T2.2 deploy manifest landed); phase 5 native/assets consolidation in progress
 (T5.4 module SHA-256 pins landed, T5.1 native sources imported and build with NDK r28c,
 T5.2 shared endgame landed, T5.3 size budget landed); phase 6 port tooling/release
-remains. Prebuilt binaries are kept as oracle until device verification; UI tests are
-still open.
+started (T6.1 port.py landed). Prebuilt binaries are kept as oracle until device
+verification; UI tests are still open.
 
 WeBack is device agnostic: devices, builds, exploits, and methods are data (profiles and
 methods JSON). Samsung/S26 references below are current example data, not hardcoded app
@@ -298,9 +298,9 @@ test. Paths are exact.
 
 ### Phase 6: port tooling, docs, release
 
-- T6.1 `tools/port/port.py` + `port-manifest.json` + `union-syms.py` + tests: derive a
-  profile from boot.img + kallsyms, extract the KMI module from a manager APK, union syms,
-  validate, `--apply` appends to the catalog.
+- T6.1 (landed) `tools/port/port.py` + `port-manifest.json` + `union-syms.py` + tests:
+  derive a profile from vmlinux + kallsyms, extract the KMI module from a manager APK,
+  union syms, validate, `apply` appends to the catalog. Test: `tests/python/test_port.py`.
 - T6.2 Docs: `ARCHITECTURE.md`, `PORTING.md`, `SAFETY.md`, `THIRD_PARTY_NOTICES.md`, SBOM,
   README usage and warnings.
 - T6.3 Release workflow: build APK, sign with a release keystore (not the debug keystore in
