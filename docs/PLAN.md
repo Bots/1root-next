@@ -273,10 +273,11 @@ test. Paths are exact.
   / methods), mismatch warning dialog, scroll-to-accept disclaimer.
 - T4.4 ConsoleScreen: live log with filter, copy, share/export (FileProvider or SAF), run
   history; InfoScreen: credits, licenses, links, version.
-- T4.5 (landed) UI tests: `app/src/androidTest/.../WeBackUiTest.kt` covers splash Continue
-  and the Root/Details tabs; `./gradlew :app:connectedDebugAndroidTest` passes on the
-  `weback-test` emulator. Disclaimer gate, picker selection, button states, outcome
-  dialogs, and copy log remain to be added.
+- T4.5 (landed) UI tests: `WeBackUiTest.kt` covers splash Continue and the Root/Details
+  tabs; `WeBackComponentsTest.kt` covers the disclaimer gate (`RunConfirmDialog`), button
+  states (`PrimaryActionCard`), outcome dialogs (`ResultCard`), and the copy-log button.
+  `./gradlew :app:connectedDebugAndroidTest` passes 18 tests on the `weback-test`
+  emulator. Picker selection remains to be added.
 
 ### Phase 5: native/assets consolidation (next)
 

@@ -1,5 +1,7 @@
 package dev.bots.weback.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.Image
@@ -410,6 +412,7 @@ fun WeBackApp() {
                                     rootChecking = rootChecking,
                                     onVerifyRoot = verifyRoot,
                                     onShareLog = { shareLog(context, rootLog) },
+                                    onCopyLog = { copyLog(context, rootLog) },
                                     onOpenDetails = { tabIndex = 1 },
                                 )
                                 NextStepsCard(
@@ -454,6 +457,7 @@ fun WeBackApp() {
                                 log = rootLog,
                                 onSelectMethod = { if (!rootRunning) selectedMethod = it },
                                 onShareLog = { shareLog(context, rootLog) },
+                                onCopyLog = { copyLog(context, rootLog) },
                             )
                             LedgerCard(
                                 entries = ledgerEntries,
@@ -468,35 +472,50 @@ fun WeBackApp() {
                 }
             }
             if (showRunConfirm) {
-                AlertDialog(
-                    onDismissRequest = { showRunConfirm = false },
-                    title = { Text("Before you root") },
-                    text = {
-                        Text(
-                            "Device ${device.model}. Method ${selectedMethod}. " +
-                                "This may brick your phone, bootloop, panic, or lose data. " +
-                                "You are responsible for your device and data. By continuing " +
-                                "you release all liability from the authors and maintainers. " +
-                                "One victim per boot. Root is not persistent across reboot.",
-                        )
+                RunConfirmDialog(
+                    deviceModel = device.model,
+                    method = selectedMethod,
+                    onConfirm = {
+                        showRunConfirm = false
+                        performRoot()
                     },
-                    confirmButton = {
-                        Button(onClick = {
-                            showRunConfirm = false
-                            performRoot()
-                        }) {
-                            Text("I accept and run now")
-                        }
-                    },
-                    dismissButton = {
-                        Button(onClick = { showRunConfirm = false }) {
-                            Text("Cancel")
-                        }
-                    },
+                    onDismiss = { showRunConfirm = false },
                 )
             }
         }
     }
+}
+
+@Composable
+internal fun RunConfirmDialog(
+    deviceModel: String,
+    method: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Before you root") },
+        text = {
+            Text(
+                "Device $deviceModel. Method $method. " +
+                    "This may brick your phone, bootloop, panic, or lose data. " +
+                    "You are responsible for your device and data. By continuing " +
+                    "you release all liability from the authors and maintainers. " +
+                    "One victim per boot. Root is not persistent across reboot.",
+            )
+        },
+        confirmButton = {
+            Button(onClick = onConfirm) {
+                Text("I accept and run now")
+            }
+        },
+        dismissButton = {
+            Button(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        },
+    )
 }
 
 @Composable
@@ -686,7 +705,7 @@ private fun HeroCard(
 }
 
 @Composable
-private fun PrimaryActionCard(
+internal fun PrimaryActionCard(
     nextStep: String,
     canRun: Boolean,
     running: Boolean,
@@ -842,7 +861,7 @@ private fun ReadinessCard(
 }
 
 @Composable
-private fun ResultCard(
+internal fun ResultCard(
     outcome: TestOutcome,
     log: String,
     method: String,
@@ -851,6 +870,7 @@ private fun ResultCard(
     rootChecking: Boolean,
     onVerifyRoot: () -> Unit,
     onShareLog: () -> Unit,
+    onCopyLog: () -> Unit,
     onOpenDetails: () -> Unit,
 ) {
     val failure = OutcomeClassifier.failureReason(log)
@@ -934,6 +954,13 @@ private fun ResultCard(
                 shape = RoundedCornerShape(12.dp),
             ) {
                 Text("Share log")
+            }
+            Button(
+                onClick = onCopyLog,
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(12.dp),
+            ) {
+                Text("Copy log")
             }
         }
         Button(
@@ -1450,6 +1477,7 @@ private fun RootCard(
     log: String,
     onSelectMethod: (String) -> Unit,
     onShareLog: () -> Unit,
+    onCopyLog: () -> Unit,
 ) {
     SectionCard(
         "Root",
@@ -1501,11 +1529,19 @@ private fun RootCard(
                     .padding(12.dp),
             )
             if (showAdvanced) {
-                Button(
-                    onClick = onShareLog,
-                    shape = RoundedCornerShape(12.dp),
-                ) {
-                    Text("Share log")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = onShareLog,
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Text("Share log")
+                    }
+                    Button(
+                        onClick = onCopyLog,
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Text("Copy log")
+                    }
                 }
             }
         }
@@ -1750,6 +1786,11 @@ private fun outcomeColor(outcome: String): Color = when (outcome) {
     "parked" -> Amber
     "failed" -> Red
     else -> Sky
+}
+
+internal fun copyLog(context: Context, log: String) {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    clipboard.setPrimaryClip(ClipData.newPlainText("WeBack log", log))
 }
 
 private fun shareLog(context: Context, log: String) {
