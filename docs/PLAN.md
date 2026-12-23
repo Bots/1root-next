@@ -4,8 +4,8 @@ Status: phases 0-4 largely landed (scaffold, catalog, transport, orchestration, 
 PR #33; T2.2 deploy manifest landed); phase 5 native/assets consolidation in progress
 (T5.4 module SHA-256 pins landed, T5.1 native sources imported and build with NDK r28c,
 T5.2 shared endgame landed, T5.3 size budget landed); phase 6 port tooling/release
-started (T6.1 port.py landed). Prebuilt binaries are kept as oracle until device
-verification; UI tests are still open.
+started (T6.1 port.py, T6.2 docs, T6.3 release script landed). Prebuilt binaries are kept
+as oracle until device verification; UI tests are still open.
 
 WeBack is device agnostic: devices, builds, exploits, and methods are data (profiles and
 methods JSON). Samsung/S26 references below are current example data, not hardcoded app
@@ -303,8 +303,9 @@ test. Paths are exact.
   union syms, validate, `apply` appends to the catalog. Test: `tests/python/test_port.py`.
 - T6.2 (landed) Docs: `ARCHITECTURE.md`, `PORTING.md`, `SAFETY.md`, `THIRD_PARTY_NOTICES.md`,
   `SBOM.md`, README usage and warnings.
-- T6.3 Release workflow: build APK, sign with a release keystore (not the debug keystore in
-  the repo), SHA-256, tag/release on GitHub and/or Forgejo.
+- T6.3 (landed) Release workflow: `scripts/release.sh` builds, verifies, signs with a
+  user-supplied release keystore (never committed), prints SHA-256, and publishes a GitHub
+  release when `TAG` is set; `.github/workflows/release.yml` runs it on `v*` tags.
 - T6.4 Final verification: emulator UI/build; SM-S948U on-device run if available; record
   verified flags only after real evidence.
 
