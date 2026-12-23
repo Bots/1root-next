@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "tool": "tools/port/port.py",
+  "commands": {
+    "derive": {
+      "inputs": ["vmlinux", "kallsyms (optional)", "layout (optional)"],
+      "outputs": ["<id>.profile", "<id>.ko-syms.txt"],
+      "notes": "Derives timer/task/cred call sites from BL instructions and symbol addresses from .symtab."
+    },
+    "extract-module": {
+      "inputs": ["manager APK"],
+      "outputs": ["libksud.so or KMI module"],
+      "notes": "Extracts the first matching entry; pass --name when several match."
+    },
+    "union-syms": {
+      "inputs": ["ko-syms tables"],
+      "outputs": ["merged ko-syms table"],
+      "notes": "Requires one kernel_release across inputs; rejects conflicting addresses."
+    },
+    "validate": {
+      "inputs": ["profile", "ko-syms table"],
+      "outputs": ["exit status"],
+      "notes": "Checks required keys, release match, and symbol_count."
+    },
+    "apply": {
+      "inputs": ["profile", "ko-syms table"],
+      "outputs": ["assets/99491-profiles/<id>.*", "assets/syms/<id>.ko-syms.txt", "assets/profiles.json"],
+      "notes": "Copies the profile and syms into assets and appends the catalog entry."
+    }
+  }
+}
