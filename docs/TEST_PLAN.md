@@ -8,12 +8,12 @@ add a device, run it safely, record the result, and promote only confirmed claim
 
 - `MethodSpec` / `MethodRegistry`: one record per exploit path. Fields: id, label, CVE,
   PoC, runner, required assets, notes. Current methods: 98260 (CVE-2026-98260, POSIX CPU
-  timer UAF), 99491 (CVE-2026-99491, Wacom HID UAF), 98260-a55 (A55/A56 Defex-aware
-  uid0 path), 99491-s25 (Wacom HID path for S25/S24/S23 family), and 98260-s25 (POSIX
-  timer path for S25/S24 family).
+  timer UAF), 99491 (CVE-2026-99491, Wacom HID UAF), 98260-a55 (Defex-aware uid0 path),
+  99491-s25 (Wacom HID compat path for family profiles), and 98260-s25 (POSIX timer
+  compat path for family profiles).
 - `DeviceTarget`: model, device, kernel release, kernel version, Android, SDK,
   fingerprint, profile id, boot id, manager package/appid/lib, Shizuku state, SELinux,
-  tracefs, slabinfo, KDP/RKP/DEFEX.
+  tracefs, slabinfo, vendor protection flags (KDP/RKP/DEFEX on Samsung builds).
 - `TestPlanner`: primary method first (verified method, then preferred, then first
   available); fallback methods require a fresh boot after a clean FAIL.
 - `Preflight`: blocks on missing profile, manager, Shizuku grant, SELinux, tracefs, or
@@ -39,8 +39,8 @@ evidence or a confirmed run.
 
 ## 3. Adding a device (profile)
 
-1. Record model, device, build number, fingerprint, Android, SDK, OneUI, kernel release,
-   and kernel version.
+1. Record model, device, build number, fingerprint, Android, SDK, vendor OS version (if
+   any), kernel release, and kernel version.
 2. If a profile exists, confirm exact match. If not, port one from a user-supplied
    `boot.img` or `vmlinux`/kallsyms.
 3. Add the profile to `assets/profiles.json` and its symbol table to `assets/syms/`.
@@ -66,14 +66,16 @@ stable.
 
 - [ ] Device is owned by the tester or explicitly allowed for testing.
 - [ ] Back up important data; root is temporary and can panic or reboot the device.
-- [ ] Record model, device, build number, fingerprint, Android, SDK, OneUI.
+- [ ] Record model, device, build number, fingerprint, Android, SDK, vendor OS version
+      (if any).
 - [ ] Record kernel release and kernel version from `/proc/version` and `uname -v`.
 - [ ] Confirm the exact profile in the catalog. If no profile exists, port one first.
-- [ ] Confirm an installed KernelSU/OneSU manager and its package, version, appid, lib.
+- [ ] Confirm an installed KernelSU-family manager (KernelSU, OneSU, or a fork) and its
+      package, version, appid, lib.
 - [ ] Confirm Shizuku is running and permission is granted (uid 2000 shell).
 - [ ] Check tracefs, `/proc/slabinfo` readability, SELinux state, and boot_id.
-- [ ] Note vendor protections: KDP, RKP, DEFEX. If KDP blocks credential writes, record
-      the failure and do not claim root.
+- [ ] Note vendor protections (for example KDP, RKP, DEFEX on Samsung builds). If a vendor
+      protection blocks credential writes, record the failure and do not claim root.
 
 ## 6. Run protocol
 
@@ -88,11 +90,13 @@ stable.
 
 ## 7. Current queue
 
+Device names and profiles below are current catalog data, not app scope.
+
 ### Tier 1: verified
 
 - SM-S948U / S948USQS7BZL5 / 99491. Keep this as the reference claim.
 
-### Tier 2: closest S26 Ultra family profiles
+### Tier 2: closest same-family profiles
 
 | Profile | Models | Reference verified |
 |---|---|---|
@@ -134,23 +138,24 @@ Port a profile before testing:
 
 ## 8. Method notes
 
-### 98260-a55 (A55/A56 Defex)
+### 98260-a55 (Defex-aware)
 
-- Runner `run_a55.sh`, mode `98260`. Uses the A55 `uid0` payload with the Defex-aware
+- Runner `run_a55.sh`, mode `98260`. Uses the `uid0` payload with the Defex-aware
   exec-victim credential setup.
-- Use on A55/A56 profiles; one victim per boot.
+- Use on profiles that list this method; one victim per boot.
 
-### 99491-s25 / 98260-s25 (S25/S24/S23)
+### 99491-s25 / 98260-s25 (compat)
 
-- Runner `run.sh`, mode `99491` or `98260`. Family-specific catalog entries for S25,
-  S24, and S23 profiles; same engine as the generic methods.
+- Runner `run.sh`, mode `99491` or `98260`. Family-specific catalog entries for family
+  profiles; same engine as the generic methods.
 - Use when a profile lists them as an experiment or fallback.
 
 ### 99491 (Wacom HID UAF)
 
 - Needs profile file, matching `.ko-syms.txt`, and the pinned module bin.
 - Runs as shell uid 2000, patches the KernelSU module, loads it, installs userspace.
-- Verified on SM-S948U. Prefer this method when a profile lists it.
+- Verified on at least one profile (SM-S948U in current data). Prefer this method when a
+  profile lists it.
 
 ### 98260 (POSIX CPU timer UAF)
 

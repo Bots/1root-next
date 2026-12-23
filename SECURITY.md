@@ -7,7 +7,7 @@ local root framework, not an attack service.
 - No warranty; back up first. One victim per boot; `PARKED=1` means do not clean, rerun, or
   reboot in the same boot.
 - Report bugs or security issues in this project via GitHub issues (no secrets/keys in
-  reports). Kernel vulnerabilities in original PoC projects belong to their projects.
+  reports). Kernel vulnerabilities in PoC projects belong to their projects.
 - No affiliation with Samsung, Google, KernelSU, or OneSU.
 
 Full compliance notes: `docs/SAFETY.md` and `THIRD_PARTY_NOTICES.md`.

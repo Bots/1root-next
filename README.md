@@ -4,6 +4,9 @@ A root access framework for Android devices by botsOne. WeBack is built to run m
 CVEs, and proofs of concept (PoCs) against multiple devices, with a profile catalog, a
 method registry, a test ledger, and a verified-claims policy.
 
+WeBack is device agnostic: devices, builds, exploits, and methods are data (profiles and
+methods JSON), not hardcoded in the app.
+
 Current verified example: SM-S948U (S948USQS7BZL5, method 99491). Other Android devices
 and methods are experimental and tracked in the test ledger; see [`docs/SCOPE.md`](docs/SCOPE.md).
 Gradle 9.7.1 / AGP 9.3.2 / Kotlin 2.4.10. Pure JVM core (catalog, protocol, run policy,
@@ -88,8 +91,9 @@ Current registered methods:
 - **CVE-2026-98260 (compat)**: POSIX timer compat path for family profiles. Evidence:
   <https://github.com/k-o-n-t-o-r/sm-s936b-cve-2026-98260>.
 
-Both paths need an installed KernelSU/OneSU manager and a shell uid 2000 process (Shizuku
-on an unrooted device). Root is not persistent across reboot. One victim per boot.
+Both paths need an installed KernelSU-family manager (KernelSU, OneSU, or a fork) and a
+shell uid 2000 process (Shizuku on an unrooted device). Root is not persistent across
+reboot. One victim per boot.
 
 ## Current ideas
 
@@ -190,7 +194,7 @@ available on the Advanced tab, so nothing is lost.
 ## Quick start for a noob
 
 1. Start Shizuku and grant WeBack permission.
-2. Install KernelSU or OneSU manager.
+2. Install a KernelSU-family manager (KernelSU, OneSU, or a fork).
 3. Accept the novel tester notice.
 4. Tap ROOT NOW or TEST ROOT NOW.
 5. If PARKED=1, reboot before trying again.

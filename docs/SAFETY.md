@@ -39,15 +39,16 @@ This repo keeps the dual-use/research framing, a disclaimer, and no-warranty lan
 - Export/trade controls are the user's responsibility. SHA-256 hashing and ELF patching are
   not encryption software.
 - No affiliation with Samsung, Google, KernelSU, or OneSU. Trademarks belong to their
-  owners (One UI, Galaxy, Android, KernelSU, OneSU).
+  owners (Samsung, Galaxy, One UI, Android, KernelSU, OneSU).
 
 ## Intellectual property and licensing
 
-- Project code: MIT (see `LICENSE`), with the original copyright kept.
-- Credits to original PoC projects: woshigenm (CVE-2026-98260 PoC), gsmchen (CVE-2026-99491 S25 PoC),
+- Project code: MIT (see `LICENSE`), with upstream copyright notices kept.
+- Credits to PoC projects: woshigenm (CVE-2026-98260 PoC), gsmchen (CVE-2026-99491 S25 PoC),
   jonrazta89 (OneSU, S26U port, app integration), plus the contributors named in the
-  original project README.
-- KernelSU / OneSU modules are GPL-3.0. When binaries are bundled, pin the exact source
+  upstream project README.
+- KernelSU-family modules (KernelSU, OneSU, or a fork) are GPL-3.0. When binaries are
+  bundled, pin the exact source
   commit and SHA-256 in the asset manifest, keep `THIRD_PARTY_NOTICES.md`, and link the
   source + build instructions. See `licenses/GPL-3.0.txt`.
 - Shizuku, Compose, AndroidX, Kotlin, kotlinx.coroutines are Apache-2.0. See

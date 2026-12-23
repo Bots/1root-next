@@ -1,15 +1,15 @@
 # Third-Party Notices
 
-Project code is MIT-licensed (see `LICENSE`). Credits to original PoC projects and bundled components are
+Project code is MIT-licensed (see `LICENSE`). Credits to PoC projects and bundled components are
 listed below. Keep this file and the license texts in `licenses/` when redistributing.
 
-## Original projects
+## Upstream projects
 
 | Component | Source | License | Notes |
 |---|---|---|---|
-| Original analysis base | https://github.com/jonrazta89/1Root-S26 | MIT | Fork/derivative base, substantial rewrite planned |
-| CVE-2026-98260 PoC/research | https://github.com/woshigenm/CVE-2026-98260 | MIT | Original PoC |
-| CVE-2026-99491 PoC (S25/S26U) | gsmchen / jonrazta89 | MIT | Original 99491 engine |
+| Analysis base | https://github.com/jonrazta89/1Root-S26 | MIT | Fork/derivative base |
+| CVE-2026-98260 PoC/research | https://github.com/woshigenm/CVE-2026-98260 | MIT | PoC |
+| CVE-2026-99491 PoC (S25/S26U) | gsmchen / jonrazta89 | MIT | 99491 engine |
 | OneSU | https://github.com/jonrazta89/OneSU | GPL-3.0 | KernelSU fork used by the manager/module flow |
 | KernelSU | https://github.com/tiann/KernelSU | GPL-3.0 | Kernel module and userspace |
 | KernelSU-Next | https://github.com/KernelSU-Next/KernelSU-Next | GPL-3.0 | Module compatibility reference |
@@ -36,6 +36,6 @@ build instructions, and keep `licenses/GPL-3.0.txt`.
 
 ## Firmware and trademarks
 
-- No proprietary Samsung firmware images or signing keys are redistributed; port tooling
-  takes a user-supplied `boot.img`.
+- No proprietary OEM firmware images (for example Samsung) or signing keys are
+  redistributed; port tooling takes a user-supplied `boot.img`.
 - No affiliation with Samsung, Google, KernelSU, or OneSU. Trademarks belong to their owners.
