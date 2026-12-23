@@ -275,9 +275,9 @@ test. Paths are exact.
   history; InfoScreen: credits, licenses, links, version.
 - T4.5 (landed) UI tests: `WeBackUiTest.kt` covers splash Continue and the Root/Details
   tabs; `WeBackComponentsTest.kt` covers the disclaimer gate (`RunConfirmDialog`), button
-  states (`PrimaryActionCard`), outcome dialogs (`ResultCard`), and the copy-log button.
-  `./gradlew :app:connectedDebugAndroidTest` passes 18 tests on the `weback-test`
-  emulator. Picker selection remains to be added.
+  states (`PrimaryActionCard`), outcome dialogs (`ResultCard`), and the open-log dialog
+  (`LogDialog`, with Copy inside). `./gradlew :app:connectedDebugAndroidTest` passes 19
+  tests on the `weback-test` emulator. Picker selection remains to be added.
 
 ### Phase 5: native/assets consolidation (next)
 
