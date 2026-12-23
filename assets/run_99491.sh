@@ -5,6 +5,7 @@ set -eu
 D=$(cd "$(dirname "$0")" && pwd)
 cd "$D"
 export TMPDIR="$D"
+. "$D/verify_module.sh"
 
 log() { echo "$*"; }
 
@@ -147,6 +148,9 @@ case "$PROF_REL" in
   6.1.*) [ -f "$D/99491_ksu_module_6.1.bin" ] && MODULE="$D/99491_ksu_module_6.1.bin" ;;
 esac
 if [ -f "$MODULE" ]; then
+  if ! verify_module_hash "$MODULE"; then
+    exit 1
+  fi
   export CVE99491_MODULE="$MODULE"
   log "[*] module file=$MODULE"
 else
