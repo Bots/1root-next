@@ -1119,16 +1119,24 @@ internal fun ResultCard(
             moduleLive,
             if (moduleLive) "live" else "not confirmed",
         )
-        if (rootCheck.isNotEmpty()) {
-            InfoLine("ROOT CHECK", rootCheck, mono = true)
-        }
+        RootCheckRow(checking = rootChecking, result = rootCheck)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            val verifyContainer = when {
+                rootChecking -> Sky
+                rootCheck.contains("uid=0(root)") -> Mint
+                rootCheck.isNotEmpty() -> Red
+                else -> MaterialTheme.colorScheme.primary
+            }
             Button(
                 onClick = onVerifyRoot,
                 enabled = !rootChecking,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = verifyContainer,
+                    contentColor = Color(0xFF04130A),
+                ),
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(12.dp),
             ) {
@@ -1362,6 +1370,51 @@ private fun WorkflowCard(
                 "all checks pass"
             },
         )
+    }
+}
+
+private data class RootCheckState(
+    val mark: String,
+    val color: Color,
+    val detail: String,
+)
+
+@Composable
+private fun RootCheckRow(checking: Boolean, result: String) {
+    val state = when {
+        checking -> RootCheckState("[~]", Sky, "running su -c id ...")
+        result.contains("uid=0(root)") -> RootCheckState("[x]", Mint, result)
+        result.isNotEmpty() -> RootCheckState("[-]", Red, result)
+        else -> RootCheckState("[ ]", Amber, "not checked yet")
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            state.mark,
+            fontFamily = FontFamily.Monospace,
+            color = state.color,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.sp,
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                "ROOT CHECK",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = state.color,
+            )
+            Text(
+                state.detail,
+                style = MaterialTheme.typography.labelSmall,
+                fontFamily = FontFamily.Monospace,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
