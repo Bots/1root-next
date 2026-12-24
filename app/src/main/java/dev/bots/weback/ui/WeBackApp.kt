@@ -236,6 +236,8 @@ fun WeBackApp() {
         rootLive -> "Root is live. Verify with su -c id, then share the log."
         rootOutcome == TestOutcome.ROOTED -> "Root done. Verify with su -c id, then share the log."
         rootOutcome == TestOutcome.FAILED -> "Failed. Open Details to read the reason and log."
+        preflightIssues.isNotEmpty() ->
+            "Blocked: ${preflightIssues.first()}. Fix it, then tap ROOT NOW."
         else -> "Tap ROOT NOW and wait for the log."
     }
     val performRoot: () -> Unit = {
@@ -394,6 +396,21 @@ fun WeBackApp() {
                                 rootLive = rootLive,
                                 onClick = { tabIndex = 1 },
                             )
+                            if (plannedMethods.size > 1) {
+                                MethodChoiceCard(
+                                    methods = plannedMethods.mapNotNull { methodCatalog.byId(it) },
+                                    selected = selectedMethod,
+                                    running = rootRunning,
+                                    verifiedFor = { id ->
+                                        ledgerEntries.any {
+                                            it.verified && it.model == device.model &&
+                                                it.kernelRelease == device.kernelRelease &&
+                                                it.method == id
+                                        }
+                                    },
+                                    onSelect = { if (!rootRunning) selectedMethod = it },
+                                )
+                            }
                             PrimaryActionCard(
                                 nextStep = nextStep,
                                 canRun = canRun,
@@ -1709,6 +1726,70 @@ private fun EnvironmentCard(
                 Text("Request Shizuku permission")
             }
         }
+    }
+}
+
+@Composable
+private fun MethodChoiceCard(
+    methods: List<MethodSpec>,
+    selected: String,
+    running: Boolean,
+    verifiedFor: (String) -> Boolean,
+    onSelect: (String) -> Unit,
+) {
+    SectionCard(
+        "Root method",
+        subtitle = "Pick how to root this device",
+        badge = "CHOOSE",
+        badgeColor = Sky,
+    ) {
+        methods.forEach { spec ->
+            val active = spec.id == selected
+            val verifiedHere = verifiedFor(spec.id)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(
+                        if (active) Color(0x147CFFB2) else MaterialTheme.colorScheme.surfaceVariant,
+                        RoundedCornerShape(12.dp),
+                    )
+                    .border(
+                        1.dp,
+                        if (active) Mint else Color.Transparent,
+                        RoundedCornerShape(12.dp),
+                    )
+                    .clickable(enabled = !running) { onSelect(spec.id) }
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        spec.label,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        spec.cve ?: spec.id,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    if (verifiedHere) "VERIFIED HERE" else "EXPERIMENTAL",
+                    color = if (verifiedHere) Mint else Amber,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+        Text(
+            "Both methods root this device. Pick one; switch any time before running.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
