@@ -395,7 +395,30 @@ fun WeBackApp() {
             shizukuState = ShizukuGate.state()
         }
         Shizuku.addRequestPermissionResultListener(listener)
-        onDispose { Shizuku.removeRequestPermissionResultListener(listener) }
+        // Track the Shizuku server lifecycle so the readiness chip updates live
+        // instead of waiting for the next button tap or an app relaunch.
+        val onBinderReceived = Shizuku.OnBinderReceivedListener {
+            shizukuState = ShizukuGate.state()
+        }
+        val onBinderDead = Shizuku.OnBinderDeadListener {
+            shizukuState = runCatching { ShizukuGate.state() }.getOrDefault(ShizukuState.NOT_RUNNING)
+        }
+        runCatching { Shizuku.addBinderReceivedListener(onBinderReceived) }
+        runCatching { Shizuku.addBinderDeadListener(onBinderDead) }
+        onDispose {
+            Shizuku.removeRequestPermissionResultListener(listener)
+            runCatching { Shizuku.removeBinderReceivedListener(onBinderReceived) }
+            runCatching { Shizuku.removeBinderDeadListener(onBinderDead) }
+        }
+    }
+
+    // Safety net: if the binder listeners miss a transition (provider not bound
+    // yet, server started via adb), re-check periodically while not granted.
+    LaunchedEffect(shizukuState) {
+        while (shizukuState != ShizukuState.GRANTED) {
+            delay(2_000)
+            shizukuState = ShizukuGate.state()
+        }
     }
 
     Scaffold(containerColor = Color(0xFF070B10)) { padding ->
