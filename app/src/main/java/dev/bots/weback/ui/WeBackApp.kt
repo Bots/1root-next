@@ -226,6 +226,19 @@ fun WeBackApp() {
     var rootChecking by remember { mutableStateOf(false) }
     var rootLive by remember { mutableStateOf(false) }
     var rootStage by remember { mutableStateOf("") }
+    LaunchedEffect(shizukuState) {
+        if (shizukuState == ShizukuState.GRANTED && !rootLive) {
+            Thread {
+                val probe = runCatching { ShizukuTransport().exec("su -c id", 10_000) }.getOrNull()
+                if (probe != null && !probe.timedOut && probe.exitCode == 0 &&
+                    probe.stdout.contains("uid=0")
+                ) {
+                    rootLive = true
+                    rootCheck = checkSuId()
+                }
+            }.start()
+        }
+    }
     var rebootMessage by remember { mutableStateOf("") }
     var tabIndex by remember { mutableStateOf(0) }
     var showRunConfirm by remember { mutableStateOf(false) }
@@ -455,6 +468,7 @@ fun WeBackApp() {
                                 canRun = canRun,
                                 running = rootRunning,
                                 verified = verifiedForMethod,
+                                rootLive = rootLive,
                                 shizukuState = shizukuState,
                                 managers = managers,
                                 profileId = profileId,
@@ -968,6 +982,7 @@ internal fun PrimaryActionCard(
     canRun: Boolean,
     running: Boolean,
     verified: Boolean,
+    rootLive: Boolean,
     shizukuState: ShizukuState,
     managers: List<InstalledManager>,
     profileId: String?,
@@ -1055,6 +1070,12 @@ internal fun PrimaryActionCard(
                 "No exact profile match. Do not run yet.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Amber,
+            )
+            rootLive -> Text(
+                "ROOT LIVE",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = Mint,
             )
             else -> Button(
                 enabled = canRun && !running,
