@@ -345,7 +345,14 @@ next action.
   WeBack's own ROOT CHECK is unaffected (it runs `su` through Shizuku as shell uid 2000,
   which is always allowed). Fix direction: after a soft reboot, re-apply root profiles
   for previously granted uids (manager ioctl from a root process, or document the manual
-  re-grant). The UI now shows an "App grants" next step after a rooted run.
+  re-grant). The UI shows an "App grants" next step after a rooted run.
+- T6.6 (landed) Pixel support with unlocked bootloaders. An unlocked Pixel needs no
+  exploit: the app reads ro.boot.flash.locked / ro.boot.verifiedbootstate through
+  Shizuku and, for an unlocked Pixel, shows a Pixel card with the flash path (patch
+  init_boot.img in the KernelSU manager, flash it with fastboot from a PC) and a
+  dedicated next step. Core helper `PixelSupport` with JVM tests. The exploit path for
+  Pixels (no unlock required) is still open: it needs a 5.10 layout table for
+  tools/port and sepolicy triage (shell access to tracefs and /proc/slabinfo).
 
 ## 5. Tests and validation
 

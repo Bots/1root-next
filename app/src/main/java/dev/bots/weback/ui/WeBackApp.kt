@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
@@ -59,9 +60,12 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import java.io.File
 import dev.bots.weback.R
 import dev.bots.weback.core.LedgerEntry
 import dev.bots.weback.core.MatchResult
+import dev.bots.weback.core.PixelGuidance
+import dev.bots.weback.core.PixelSupport
 import dev.bots.weback.core.Profile
 import dev.bots.weback.core.ProfileCatalog
 import dev.bots.weback.core.ProfileCatalogCodec
@@ -190,7 +194,32 @@ fun WeBackApp() {
             it.method == selectedMethod
     }
     val managers = remember { ManagerDetector.installed(context) }
-    var shizukuState by remember { mutableStateOf(ShizukuGate.state()) }
+    var shizukuState by remember {
+        mutableStateOf(ShizukuGate.state())
+    }
+    var pixelGuidance by remember {
+        mutableStateOf<PixelGuidance?>(null)
+    }
+    val currentBootId = remember {
+        runCatching { File("/proc/sys/kernel/random/boot_id").readText().trim() }.getOrNull()
+    }
+    var reRootReminder by remember {
+        mutableStateOf(prefs.getBoolean("re_root_reminder", true))
+    }
+    LaunchedEffect(shizukuState) {
+        if (shizukuState == ShizukuState.GRANTED) {
+            Thread {
+                val transport = ShizukuTransport()
+                val brand = transport.exec("getprop ro.product.brand").stdout.trim()
+                val model = transport.exec("getprop ro.product.model").stdout.trim()
+                val flashLocked = transport.exec("getprop ro.boot.flash.locked").stdout.trim()
+                val verifiedBoot = transport.exec("getprop ro.boot.verifiedbootstate").stdout.trim()
+                pixelGuidance = PixelSupport.guidance(model, brand, flashLocked, verifiedBoot)
+            }.start()
+        } else {
+            pixelGuidance = null
+        }
+    }
     var rootRunning by remember { mutableStateOf(false) }
     var rootLog by remember { mutableStateOf("") }
     var rootCheck by remember { mutableStateOf("") }
@@ -223,6 +252,10 @@ fun WeBackApp() {
         shizukuState == ShizukuState.GRANTED &&
         methodSpec?.verified == true &&
         preflightClear
+    val rebootedSinceRoot = reRootReminder &&
+        rootOutcome != TestOutcome.ROOTED &&
+        currentBootId != null &&
+        prefs.getString("last_root_boot_id", null)?.let { it != currentBootId } == true
     val nextStep = when {
         rootRunning -> "Running. Wait for the log to finish."
         shizukuState == ShizukuState.NOT_RUNNING ->
@@ -230,6 +263,8 @@ fun WeBackApp() {
         shizukuState == ShizukuState.NOT_GRANTED ->
             "Tap Request Shizuku permission and allow it."
         managers.isEmpty() -> "Install KernelSU or OneSU manager first."
+        profileId == null && pixelGuidance != null ->
+            "Pixel with unlocked bootloader: no exploit needed. Flash root from a PC, see the Pixel card."
         profileId == null -> "No exact profile match. Do not run yet."
         methodSpec?.verified != true -> "Select a method with public evidence."
         rootOutcome == TestOutcome.PARKED -> "PARKED=1. Reboot the phone before another run."
@@ -238,6 +273,7 @@ fun WeBackApp() {
         rootOutcome == TestOutcome.FAILED -> "Failed. Open Details to read the reason and log."
         preflightIssues.isNotEmpty() ->
             "Blocked: ${preflightIssues.first()}. Fix it, then tap ROOT NOW."
+        rebootedSinceRoot -> "Phone rebooted since the last root. Tap ROOT NOW to get root back for this boot."
         else -> "Tap ROOT NOW and wait for the log."
     }
     val performRoot: () -> Unit = {
@@ -274,6 +310,9 @@ fun WeBackApp() {
                     if (outcomeEnum == TestOutcome.ROOTED) {
                         rootLive = true
                         rootCheck = checkSuId()
+                        currentBootId?.let {
+                            prefs.edit().putString("last_root_boot_id", it).apply()
+                        }
                     }
                     val outcome = outcomeEnum.id
                     if (outcome != "unknown") {
@@ -429,6 +468,9 @@ fun WeBackApp() {
                                 },
                                 onRoot = { showRunConfirm = true },
                             )
+                            pixelGuidance?.let {
+                                PixelCard(it)
+                            }
                             if (rootLog.isNotEmpty()) {
                                 ResultCard(
                                     outcome = rootOutcome,
@@ -461,6 +503,13 @@ fun WeBackApp() {
                                 method = selectedMethod,
                                 rootOutcome = rootOutcome,
                                 rootLive = rootLive,
+                            )
+                            PersistenceCard(
+                                reminder = reRootReminder,
+                                onToggle = {
+                                    reRootReminder = it
+                                    prefs.edit().putBoolean("re_root_reminder", it).apply()
+                                },
                             )
                             HowItWorksCard()
                             CommunityCard()
@@ -1736,6 +1785,25 @@ private fun EnvironmentCard(
 }
 
 @Composable
+private fun PixelCard(guidance: PixelGuidance) {
+    SectionCard(
+        "Pixel",
+        subtitle = "Unlocked bootloader: permanent root, no exploit",
+        badge = "PIXEL",
+        badgeColor = Mint,
+    ) {
+        guidance.steps.forEachIndexed { index, (title, detail) ->
+            NumberedStep(index + 1, title, detail)
+        }
+        Text(
+            "Flashed root survives reboots. Want the exploit path instead? Help us add a Pixel profile. See docs/EXPANSION.md in the repo.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
 private fun MethodChoiceCard(
     methods: List<MethodSpec>,
     selected: String,
@@ -1796,6 +1864,36 @@ private fun MethodChoiceCard(
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+@Composable
+private fun PersistenceCard(reminder: Boolean, onToggle: (Boolean) -> Unit) {
+    SectionCard(
+        "Root persistence",
+        subtitle = "Per boot by default",
+        badge = "HOLD",
+        badgeColor = Sky,
+    ) {
+        Text(
+            "The exploit roots this boot only. On a Samsung with a locked bootloader that is the only safe option: flashing for permanent root trips KNOX. On a Pixel with an unlocked bootloader, permanent root is possible; see the Pixel card on the Root tab.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onToggle(!reminder) },
+        ) {
+            Text(
+                "Remind me to re-root after reboot",
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+            Switch(checked = reminder, onCheckedChange = onToggle)
+        }
     }
 }
 
