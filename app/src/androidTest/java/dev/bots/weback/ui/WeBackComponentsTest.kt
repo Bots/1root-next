@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -234,6 +235,69 @@ class WeBackComponentsTest {
             }
         }
         rule.onNodeWithText("Checking...").assertIsNotEnabled()
+    }
+
+    @Test
+    fun resultCardCheckingShowsRunningStatus() {
+        rule.setContent {
+            WeBackTheme {
+                ResultCard(
+                    outcome = TestOutcome.ROOTED,
+                    log = "ROOT DONE",
+                    method = "99491",
+                    model = "SM-S948U",
+                    rootCheck = "",
+                    rootChecking = true,
+                    onVerifyRoot = {},
+                    onShareLog = {},
+                    onOpenLog = {},
+                    onOpenDetails = {},
+                )
+            }
+        }
+        rule.onNodeWithText("running su -c id ...").assertExists()
+    }
+
+    @Test
+    fun resultCardRootCheckOkShowsResult() {
+        rule.setContent {
+            WeBackTheme {
+                ResultCard(
+                    outcome = TestOutcome.ROOTED,
+                    log = "ROOT DONE",
+                    method = "99491",
+                    model = "SM-S948U",
+                    rootCheck = "uid=0(root) gid=0(root) context=u:r:ksu:s0",
+                    rootChecking = false,
+                    onVerifyRoot = {},
+                    onShareLog = {},
+                    onOpenLog = {},
+                    onOpenDetails = {},
+                )
+            }
+        }
+        rule.onAllNodesWithText("uid=0(root) gid=0(root) context=u:r:ksu:s0")[0].assertExists()
+    }
+
+    @Test
+    fun resultCardRootCheckFailShowsResult() {
+        rule.setContent {
+            WeBackTheme {
+                ResultCard(
+                    outcome = TestOutcome.ROOTED,
+                    log = "ROOT DONE",
+                    method = "99491",
+                    model = "SM-S948U",
+                    rootCheck = "exit 1: su not found",
+                    rootChecking = false,
+                    onVerifyRoot = {},
+                    onShareLog = {},
+                    onOpenLog = {},
+                    onOpenDetails = {},
+                )
+            }
+        }
+        rule.onNodeWithText("exit 1: su not found").assertExists()
     }
 
     @Test

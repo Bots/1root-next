@@ -271,6 +271,8 @@ fun WeBackApp() {
         rootLive -> "Root is live. Verify with su -c id, then share the log."
         rootOutcome == TestOutcome.ROOTED -> "Root done. Verify with su -c id, then share the log."
         rootOutcome == TestOutcome.FAILED -> "Failed. Open Details to read the reason and log."
+        preflightIssues.isNotEmpty() ->
+            "Blocked: ${preflightIssues.first()}. Fix it, then tap ROOT NOW."
         rebootedSinceRoot -> "Phone rebooted since the last root. Tap ROOT NOW to get root back for this boot."
         else -> "Tap ROOT NOW and wait for the log."
     }
@@ -433,6 +435,21 @@ fun WeBackApp() {
                                 rootLive = rootLive,
                                 onClick = { tabIndex = 1 },
                             )
+                            if (plannedMethods.size > 1) {
+                                MethodChoiceCard(
+                                    methods = plannedMethods.mapNotNull { methodCatalog.byId(it) },
+                                    selected = selectedMethod,
+                                    running = rootRunning,
+                                    verifiedFor = { id ->
+                                        ledgerEntries.any {
+                                            it.verified && it.model == device.model &&
+                                                it.kernelRelease == device.kernelRelease &&
+                                                it.method == id
+                                        }
+                                    },
+                                    onSelect = { if (!rootRunning) selectedMethod = it },
+                                )
+                            }
                             PrimaryActionCard(
                                 nextStep = nextStep,
                                 canRun = canRun,
@@ -789,6 +806,12 @@ private fun SplashScreen(onContinue: () -> Unit) {
                 "Rooting felt dead. AI made the research loop fast again. I think rooting can make a comeback, so I built WeBack as an open framework for multiple devices, exploits, CVEs, and PoCs. One clear button, readable logs, and a test ledger that only claims what is verified. Built as a community effort: add a device, method, or verified log without rewriting the app.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                "This is a new app. We've got root on the S26 models and we're working on more. It's open source and I need help.",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Button(
                 onClick = onContinue,
@@ -1168,16 +1191,24 @@ internal fun ResultCard(
             moduleLive,
             if (moduleLive) "live" else "not confirmed",
         )
-        if (rootCheck.isNotEmpty()) {
-            InfoLine("ROOT CHECK", rootCheck, mono = true)
-        }
+        RootCheckRow(checking = rootChecking, result = rootCheck)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            val verifyContainer = when {
+                rootChecking -> Sky
+                rootCheck.contains("uid=0(root)") -> Mint
+                rootCheck.isNotEmpty() -> Red
+                else -> MaterialTheme.colorScheme.primary
+            }
             Button(
                 onClick = onVerifyRoot,
                 enabled = !rootChecking,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = verifyContainer,
+                    contentColor = Color(0xFF04130A),
+                ),
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(12.dp),
             ) {
@@ -1414,6 +1445,51 @@ private fun WorkflowCard(
     }
 }
 
+private data class RootCheckState(
+    val mark: String,
+    val color: Color,
+    val detail: String,
+)
+
+@Composable
+private fun RootCheckRow(checking: Boolean, result: String) {
+    val state = when {
+        checking -> RootCheckState("[~]", Sky, "running su -c id ...")
+        result.contains("uid=0(root)") -> RootCheckState("[x]", Mint, result)
+        result.isNotEmpty() -> RootCheckState("[-]", Red, result)
+        else -> RootCheckState("[ ]", Amber, "not checked yet")
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            state.mark,
+            fontFamily = FontFamily.Monospace,
+            color = state.color,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.sp,
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                "ROOT CHECK",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = state.color,
+            )
+            Text(
+                state.detail,
+                style = MaterialTheme.typography.labelSmall,
+                fontFamily = FontFamily.Monospace,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
 @Composable
 private fun ChecklistRow(title: String, done: Boolean, detail: String) {
     Row(
@@ -1594,12 +1670,12 @@ private fun DiagnosticsCard(
 private fun WhyCard() {
     SectionCard(
         "Why I built this",
-        subtitle = "The reason WeBack exists",
+        subtitle = "New app, moving fast",
         badge = "WHY",
         badgeColor = Sky,
     ) {
         Text(
-            "Rooting felt dead. AI made the research loop fast again. I think rooting can make a comeback, so I built WeBack as an open framework for multiple devices, exploits, CVEs, and PoCs. One clear button, readable logs, and a test ledger that only claims what is verified. Built as a community effort: add a device, method, or verified log without rewriting the app.",
+            "This is a new app. We've got root on the S26 models and we're working on more. Rooting felt dead; AI made the research loop fast again, so WeBack is an open framework for multiple devices, exploits, CVEs, and PoCs. One clear button, readable logs, and a test ledger that only claims what is verified. It's open source and I need help.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -1610,7 +1686,7 @@ private fun WhyCard() {
 private fun HowItWorksCard() {
     SectionCard(
         "How it works",
-        subtitle = "One pipeline, many devices and exploits",
+        subtitle = "One pipeline, a few devices so far, more coming",
         badge = "PIPELINE",
         badgeColor = Sky,
     ) {
@@ -1635,18 +1711,18 @@ private fun HowItWorksCard() {
 private fun CommunityCard() {
     SectionCard(
         "Community effort",
-        subtitle = "Add data, not a new app",
+        subtitle = "Open source, help wanted",
         badge = "OPEN",
         badgeColor = Mint,
     ) {
         Text(
-            "WeBack is not botsOne-only. botsOne is the initial maintainer; the design is open on purpose. The app is a client; the data repo is the shared source of truth at github.com/Bots/weback-data.",
+            "WeBack is open source and I need help. botsOne started it; the design is open on purpose. The app is a client; the data repo is the shared source of truth at github.com/Bots/weback-data.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        NumberedStep(1, "Add a device", "Add a profile and symbol table, run it, and record the outcome. One device is a data entry, not a new app.")
+        NumberedStep(1, "Add a device", "Got another phone? Add its profile and symbol table, run it, record the outcome. A device is a data entry, not a new app.")
         NumberedStep(2, "Add a method", "Register a MethodSpec, add its runner/assets, and attach public evidence. No new APK.")
-        NumberedStep(3, "Add a result", "Run, verify, share the log, and submit a ledger entry. Claims stay honest because only verified entries are promoted.")
+        NumberedStep(3, "Add a result", "Run it, share the log, and submit a ledger entry. Only verified entries are promoted, so claims stay honest.")
         NumberedStep(4, "Contribute via PRs", "Code, profiles, methods, docs, and test plans are PRs on github.com/Bots/weback. Test plan: docs/TEST_PLAN.md.")
         Text(
             "Public evidence over private claims. Every method has a CVE/PoC/evidence link; every verified claim has a log and a ledger record.",
@@ -1728,6 +1804,70 @@ private fun PixelCard(guidance: PixelGuidance) {
 }
 
 @Composable
+private fun MethodChoiceCard(
+    methods: List<MethodSpec>,
+    selected: String,
+    running: Boolean,
+    verifiedFor: (String) -> Boolean,
+    onSelect: (String) -> Unit,
+) {
+    SectionCard(
+        "Root method",
+        subtitle = "Pick how to root this device",
+        badge = "CHOOSE",
+        badgeColor = Sky,
+    ) {
+        methods.forEach { spec ->
+            val active = spec.id == selected
+            val verifiedHere = verifiedFor(spec.id)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(
+                        if (active) Color(0x147CFFB2) else MaterialTheme.colorScheme.surfaceVariant,
+                        RoundedCornerShape(12.dp),
+                    )
+                    .border(
+                        1.dp,
+                        if (active) Mint else Color.Transparent,
+                        RoundedCornerShape(12.dp),
+                    )
+                    .clickable(enabled = !running) { onSelect(spec.id) }
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        spec.label,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        spec.cve ?: spec.id,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    if (verifiedHere) "VERIFIED HERE" else "EXPERIMENTAL",
+                    color = if (verifiedHere) Mint else Amber,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+        Text(
+            "Both methods root this device. Pick one; switch any time before running.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
 private fun PersistenceCard(reminder: Boolean, onToggle: (Boolean) -> Unit) {
     SectionCard(
         "Root persistence",
@@ -1801,7 +1941,7 @@ private fun RootCard(
         }
         Text(
             if (verified) "Verified method on this device."
-            else "Experimental on this device. Run and record the outcome in the ledger.",
+            else "Experimental here. Run it, share the log, and help verify it.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

@@ -304,6 +304,22 @@ test. Paths are exact.
   closed on mismatch. Test: `tests/shell/test_module_hash.sh` (corrupted module, missing
   entry, missing manifest).
 
+### Phase 7: device expansion (open)
+
+Strategy and triage live in `docs/EXPANSION.md`; every branch there ends in a concrete
+next action.
+
+- T7.1 (landed) Expansion doc: what a phone needs for each exploit, a five-minute adb
+  triage with verdicts, the non-Samsung gap list (vendor sepolicy, per-kernel module
+  builds, layout tables, profile distribution), and a prioritized candidate list.
+- T7.2 (open) Verify the 17 unverified catalog builds on real devices.
+- T7.3 (open) Non-Samsung triage: collect precheck output (tracefs, slabinfo, uhid,
+  sepolicy) from Pixel and one other vendor before any porting effort.
+- T7.4 (open) Per-kernel module builds from pinned KernelSU-family source for
+  non-Samsung targets; pin SHA-256 per build.
+- T7.5 (open) Publish derived profiles to the remote catalog so new phones do not
+  require an app release.
+
 ### Phase 6: port tooling, docs, release
 
 - T6.1 (landed) `tools/port/port.py` + `port-manifest.json` + `union-syms.py` + tests:
@@ -371,8 +387,12 @@ test. Paths are exact.
   must be rebuilt from `docs/port-automation.md` + `scripts/adapt.py`.
 - `deps.lock` (user-supplied Shizuku jars) contradicts Maven resolution; pick one (Maven
   is simpler; keep deps.lock only for binary assets).
-- One victim per boot; 98260 has ~7% readback miss and PARKED states; reliability is a
-  hardware property, not something the app can fix.
+- One victim per boot; the 98260 engine has ~7% readback miss and PARKED states;
+  reliability is a hardware property, not something the app can fix.
+- Instrumented tests cannot run on the SM-S948U (Android 16): the Espresso idle hook
+  calls `InputManager.getInstance`, which is absent on that build, so every UI test
+  fails with `NoSuchMethodException`. Run `connectedDebugAndroidTest` on the emulator
+  only; device evidence comes from the ledger and manual runs.
 
 ### Decisions so far (user answers)
 
