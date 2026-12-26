@@ -482,6 +482,12 @@ fun WeBackApp() {
                                 method = selectedMethod,
                                 dataSource = dataSource,
                             )
+                            WorksOnCard(
+                                phones = verifiedPhones,
+                                methodCatalog = methodCatalog,
+                                deviceModel = device.model,
+                                deviceKernel = device.kernelRelease,
+                            )
                             ReadinessStrip(
                                 shizukuState = shizukuState,
                                 managers = managers,
@@ -589,10 +595,6 @@ fun WeBackApp() {
                                 onSelectMethod = { if (!rootRunning) selectedMethod = it },
                                 onShareLog = { shareLog(context, rootLog) },
                                 onOpenLog = { showLogDialog = true },
-                            )
-                            WorksOnCard(
-                                phones = verifiedPhones,
-                                methodCatalog = methodCatalog,
                             )
                             LedgerCard(
                                 entries = allLedgerEntries,
@@ -2101,10 +2103,13 @@ private fun LedgerCard(
 private fun WorksOnCard(
     phones: List<LedgerEntry>,
     methodCatalog: MethodCatalog,
+    deviceModel: String,
+    deviceKernel: String,
 ) {
     SectionCard(
         "Works on",
-        subtitle = "Phones with a verified root, synced from the community ledger",
+        subtitle = "Verified roots from the community ledger. If your phone is on " +
+            "this list, it works.",
         badge = "${phones.size} PHONE" + if (phones.size == 1) "" else "S",
         badgeColor = Mint,
     ) {
@@ -2116,15 +2121,24 @@ private fun WorksOnCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
-            phones.forEach { entry ->
+            val sorted = phones.sortedWith(
+                compareByDescending<LedgerEntry> {
+                    it.model == deviceModel && it.kernelRelease == deviceKernel
+                }.thenByDescending { it.model == deviceModel }.thenBy { it.model }
+            )
+            sorted.forEach { entry ->
                 val spec = methodCatalog.methods.firstOrNull { it.id == entry.method }
                 val methodLine = spec?.let { listOfNotNull(it.label, it.cve).joinToString(" ") }
                     ?: entry.method
+                val thisPhone = entry.model == deviceModel &&
+                    entry.kernelRelease == deviceKernel
+                val sameModel = entry.model == deviceModel
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(
-                            MaterialTheme.colorScheme.surfaceVariant,
+                            if (thisPhone) Color(0x147CFFB2)
+                            else MaterialTheme.colorScheme.surfaceVariant,
                             RoundedCornerShape(14.dp),
                         )
                         .padding(12.dp),
@@ -2148,13 +2162,28 @@ private fun WorksOnCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    StatusPill("VERIFIED", Mint)
+                    if (thisPhone) {
+                        StatusPill("THIS PHONE", Mint)
+                    } else if (sameModel) {
+                        StatusPill("SAME MODEL", Amber)
+                    } else {
+                        StatusPill("VERIFIED", Mint)
+                    }
                 }
             }
         }
+        val onList = phones.any {
+            it.model == deviceModel && it.kernelRelease == deviceKernel
+        }
         Text(
-            "Rooted a phone that is not on the list? Share the result; once the entry " +
-                "lands in the community ledger it shows up here for everyone.",
+            if (onList) {
+                "Rooted a phone that is not on the list? Share the result; once the " +
+                    "entry lands in the community ledger it shows up here for everyone."
+            } else {
+                "Your phone is not verified yet. It may still work: profiles are " +
+                    "derived per build and marked untested until someone runs them. " +
+                    "Tap ROOT NOW to try and be the first."
+            },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
