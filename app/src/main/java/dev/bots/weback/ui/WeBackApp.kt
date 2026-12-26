@@ -139,6 +139,9 @@ fun WeBackApp() {
         })
         return
     }
+    var welcomeSeen by remember {
+        mutableStateOf(prefs.getBoolean("welcome_seen", false))
+    }
     val device = remember { DeviceSnapshotReader.read() }
     var catalog by remember { mutableStateOf(loadBundledProfiles(context)) }
     var methodCatalog by remember { mutableStateOf(loadBundledMethods(context)) }
@@ -474,6 +477,18 @@ fun WeBackApp() {
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         if (tabIndex == 0) {
+                            if (!welcomeSeen) {
+                                WelcomeCard(
+                                    deviceModel = device.model,
+                                    deviceKernel = device.kernelRelease,
+                                    verifiedHere = verifiedHere,
+                                    match = effectiveMatch,
+                                    onDismiss = {
+                                        prefs.edit().putBoolean("welcome_seen", true).apply()
+                                        welcomeSeen = true
+                                    },
+                                )
+                            }
                             HeaderCard(
                                 verified = verifiedHere,
                                 rootLive = rootLive,
@@ -878,12 +893,19 @@ private fun SplashScreen(onContinue: () -> Unit) {
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
+            Text(
+                "Disclaimer: this software may brick your phone, bootloop, panic, or " +
+                    "lose data. You are responsible for your device and your data. " +
+                    "By continuing you release all liability from the authors and maintainers.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Button(
                 onClick = onContinue,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = RoundedCornerShape(16.dp),
             ) {
-                Text("Continue", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("I understand, continue", fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         }
     }
@@ -2095,6 +2117,67 @@ private fun LedgerCard(
             ) {
                 Text("Share ledger")
             }
+        }
+    }
+}
+
+@Composable
+private fun WelcomeCard(
+    deviceModel: String,
+    deviceKernel: String,
+    verifiedHere: Boolean,
+    match: MatchResult?,
+    onDismiss: () -> Unit,
+) {
+    val title: String
+    val body: String
+    when {
+        verifiedHere -> {
+            title = "Good news: we think this will work on your phone"
+            body = "Your $deviceModel on build $deviceKernel is verified in the " +
+                "community ledger. Tap ROOT NOW when you are ready."
+        }
+        match is MatchResult.Match -> {
+            title = "We think this will work on your phone"
+            body = "We have a profile for your exact build (${match.profile.id}). " +
+                "Nobody has verified it on hardware yet, so you would be the first. " +
+                "Untested means untested: read the warning before you run."
+        }
+        match is MatchResult.Ambiguous -> {
+            title = "Your phone might work"
+            body = "We found ${match.candidates.size} candidate profiles for build " +
+                "$deviceKernel but could not pick one automatically. Pick one on the " +
+                "Details tab. Untested on hardware."
+        }
+        else -> {
+            title = "We do not have a profile for your phone yet"
+            body = "Your $deviceModel on $deviceKernel has no profile. New profiles " +
+                "ship over the air, so check back after an update. You can still " +
+                "look around."
+        }
+    }
+    SectionCard(
+        "Welcome",
+        subtitle = "Will this work on your phone?",
+        badge = "START HERE",
+        badgeColor = Sky,
+    ) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            body,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Button(
+            onClick = onDismiss,
+            modifier = Modifier.fillMaxWidth().height(44.dp),
+            shape = RoundedCornerShape(12.dp),
+        ) {
+            Text("Got it", fontWeight = FontWeight.Bold)
         }
     }
 }
