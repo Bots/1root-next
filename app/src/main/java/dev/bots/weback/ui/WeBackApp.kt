@@ -205,6 +205,12 @@ fun WeBackApp() {
             it.kernelRelease == device.kernelRelease &&
             it.method == selectedMethod
     }
+    val verifiedPhones = remember(allLedgerEntries) {
+        allLedgerEntries
+            .filter { it.verified }
+            .sortedBy { it.model }
+            .distinctBy { "${it.model}|${it.kernelRelease}|${it.method}" }
+    }
     val managers = remember { ManagerDetector.installed(context) }
     var shizukuState by remember {
         mutableStateOf(ShizukuGate.state())
@@ -583,6 +589,10 @@ fun WeBackApp() {
                                 onSelectMethod = { if (!rootRunning) selectedMethod = it },
                                 onShareLog = { shareLog(context, rootLog) },
                                 onOpenLog = { showLogDialog = true },
+                            )
+                            WorksOnCard(
+                                phones = verifiedPhones,
+                                methodCatalog = methodCatalog,
                             )
                             LedgerCard(
                                 entries = allLedgerEntries,
@@ -2084,6 +2094,70 @@ private fun LedgerCard(
                 Text("Share ledger")
             }
         }
+    }
+}
+
+@Composable
+private fun WorksOnCard(
+    phones: List<LedgerEntry>,
+    methodCatalog: MethodCatalog,
+) {
+    SectionCard(
+        "Works on",
+        subtitle = "Phones with a verified root, synced from the community ledger",
+        badge = "${phones.size} PHONE" + if (phones.size == 1) "" else "S",
+        badgeColor = Mint,
+    ) {
+        if (phones.isEmpty()) {
+            Text(
+                "No verified phones yet. Run ROOT on yours and share the result to " +
+                    "put the first phone on the list.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            phones.forEach { entry ->
+                val spec = methodCatalog.methods.firstOrNull { it.id == entry.method }
+                val methodLine = spec?.let { listOfNotNull(it.label, it.cve).joinToString(" ") }
+                    ?: entry.method
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            MaterialTheme.colorScheme.surfaceVariant,
+                            RoundedCornerShape(14.dp),
+                        )
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            entry.model,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            entry.kernelRelease,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            methodLine,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    StatusPill("VERIFIED", Mint)
+                }
+            }
+        }
+        Text(
+            "Rooted a phone that is not on the list? Share the result; once the entry " +
+                "lands in the community ledger it shows up here for everyone.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
