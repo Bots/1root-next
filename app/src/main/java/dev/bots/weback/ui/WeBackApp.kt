@@ -481,6 +481,11 @@ fun WeBackApp() {
                         onClick = { tabIndex = 1 },
                         text = { Text("Community") },
                     )
+                    Tab(
+                        selected = tabIndex == 2,
+                        onClick = { tabIndex = 2 },
+                        text = { Text("Device") },
+                    )
                 }
                 Crossfade(
                     targetState = tabIndex,
@@ -494,7 +499,8 @@ fun WeBackApp() {
                             .padding(horizontal = 18.dp, vertical = 14.dp)
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                            if (tab == 0) {
+                            when (tab) {
+                                0 -> {
                             AnimatedVisibility(
                                 visible = !welcomeSeen,
                                 enter = fadeIn() + expandVertically(),
@@ -530,7 +536,7 @@ fun WeBackApp() {
                                 managers = managers,
                                 profileId = profileId,
                                 rootLive = rootLive,
-                                onClick = { tabIndex = 1 },
+                                onClick = { tabIndex = 2 },
                             )
                             if (plannedMethods.size > 1) {
                                 MethodChoiceCard(
@@ -580,7 +586,7 @@ fun WeBackApp() {
                                     onVerifyRoot = verifyRoot,
                                     onShareLog = { shareLog(context, rootLog) },
                                     onOpenLog = { showLogDialog = true },
-                                    onOpenDetails = { tabIndex = 1 },
+                                    onOpenDetails = { tabIndex = 2 },
                                 )
                                 NextStepsCard(
                                     outcome = rootOutcome,
@@ -589,11 +595,34 @@ fun WeBackApp() {
                                 )
                             }
                             Text(
-                                "May brick your phone. One victim per boot. Root is not persistent.",
+                                "May brick your phone. One victim per boot (reboot before " +
+                                    "another run). Root is not persistent (it lasts until " +
+                                    "you reboot).",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                        } else {
+                            }
+                            1 -> {
+                            LedgerCard(
+                                entries = allLedgerEntries,
+                                verifiedHere = verifiedHere,
+                                onShare = { shareLedger(context, allLedgerEntries) },
+                                latestLocal = ledger.latestLocal(),
+                                onShareResult = {
+                                    shareResult(context, ledger.latestLocal(), device, methodCatalog)
+                                },
+                            )
+                            PlainEnglish(
+                                "The ledger is the public list of every phone root has " +
+                                    "worked on. VERIFIED means a human confirmed the run " +
+                                    "on real hardware. Your runs land here when you share " +
+                                    "a result and it gets promoted."
+                            )
+                            HowItWorksCard()
+                            CommunityCard()
+                            WhyCard()
+                            }
+                            else -> {
                             DiagnosticsCard(
                                 shizukuState = shizukuState,
                                 managers = managers,
@@ -602,22 +631,19 @@ fun WeBackApp() {
                                 rootOutcome = rootOutcome,
                                 rootLive = rootLive,
                             )
-                            PersistenceCard(
-                                reminder = reRootReminder,
-                                onToggle = {
-                                    reRootReminder = it
-                                    prefs.edit().putBoolean("re_root_reminder", it).apply()
-                                },
-                            )
-                            HowItWorksCard()
-                            CommunityCard()
-                            WhyCard()
                             EnvironmentCard(
                                 shizukuState = shizukuState,
                                 managers = managers,
                                 onRequestPermission = {
                                     ShizukuGate.requestPermission()
                                     shizukuState = ShizukuGate.state()
+                                },
+                            )
+                            PersistenceCard(
+                                reminder = reRootReminder,
+                                onToggle = {
+                                    reRootReminder = it
+                                    prefs.edit().putBoolean("re_root_reminder", it).apply()
                                 },
                             )
                             RootCard(
@@ -633,17 +659,9 @@ fun WeBackApp() {
                                 onShareLog = { shareLog(context, rootLog) },
                                 onOpenLog = { showLogDialog = true },
                             )
-                            LedgerCard(
-                                entries = allLedgerEntries,
-                                verifiedHere = verifiedHere,
-                                onShare = { shareLedger(context, allLedgerEntries) },
-                                latestLocal = ledger.latestLocal(),
-                                onShareResult = {
-                                    shareResult(context, ledger.latestLocal(), device, methodCatalog)
-                                },
-                            )
                             DeviceCard(device)
                             ProfileCard(effectiveMatch, verifiedHere, onPick = { showPicker = true })
+                            }
                         }
                         Spacer(Modifier.height(10.dp))
                     }
@@ -1050,24 +1068,20 @@ private fun HeroCard(
                     if (verified) Mint else Amber,
                 )
             }
-            Text(
-                "$model  ${profileId ?: "no profile"}",
-                style = MaterialTheme.typography.bodyMedium,
-                fontFamily = FontFamily.Monospace,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                "method $method",
-                style = MaterialTheme.typography.bodySmall,
-                fontFamily = FontFamily.Monospace,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                "data $dataSource",
-                style = MaterialTheme.typography.labelSmall,
-                fontFamily = FontFamily.Monospace,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            TechDetails {
+                Text(
+                    "$model  ${profileId ?: "no profile"}",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = FontFamily.Monospace,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    "method $method  data $dataSource",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = FontFamily.Monospace,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
         }
     }
 }
@@ -1219,6 +1233,17 @@ internal fun PrimaryActionCard(
                     )
                 }
             }
+        }
+        TechDetails {
+            Text(
+                "When you tap ROOT NOW, WeBack runs a public exploit (a published " +
+                    "kernel bug) through Shizuku as shell (uid 2000), loads the " +
+                    "KernelSU module, grants root, and restores SELinux enforcing. " +
+                    "The full log is classified into ROOTED, PARKED, or FAILED.",
+                style = MaterialTheme.typography.bodySmall,
+                fontFamily = FontFamily.Monospace,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -1740,22 +1765,49 @@ private fun ReadinessStrip(
     val profileReady = profileId != null
     val done = listOf(shizukuReady, managerReady, profileReady, rootLive).count { it }
     SectionCard(
-        "Readiness",
-        subtitle = "Tap to open Details",
+        "Setup",
+        subtitle = "What you need before the first run",
         badge = "$done/4 READY",
         badgeColor = if (done == 4) Mint else Amber,
     ) {
-        Row(
+        ChecklistRow(
+            "Shizuku",
+            shizukuReady,
+            if (shizukuReady) "granted"
+            else "a helper app that lets WeBack send commands to your phone without root yet. Start it, then grant permission below.",
+        )
+        ChecklistRow(
+            "Manager",
+            managerReady,
+            if (managerReady) managers.joinToString(", ") { it.label }
+            else "the app that will hold and hand out root. Install KernelSU or OneSU manager.",
+        )
+        ChecklistRow(
+            "Profile",
+            profileReady,
+            if (profileReady) profileId ?: ""
+            else "a recipe for your exact phone model and software build. No match means no run.",
+        )
+        ChecklistRow(
+            "Root live",
+            rootLive,
+            if (rootLive) "root is active on this boot"
+            else "runs once you tap ROOT NOW. Lasts until reboot.",
+        )
+        PlainEnglish(
+            "Three things stand between you and root: Shizuku (talks to your " +
+                "phone), a manager (holds root), and a profile (your phone's " +
+                "recipe). The app checks all three for you."
+        )
+        Text(
+            "Tap to open Device",
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary,
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onClick),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            ReadinessItem("Shizuku", shizukuReady, Modifier.weight(1f))
-            ReadinessItem("Manager", managerReady, Modifier.weight(1f))
-            ReadinessItem("Profile", profileReady, Modifier.weight(1f))
-            ReadinessItem("Root live", rootLive, Modifier.weight(1f))
-        }
+        )
     }
 }
 
@@ -1962,6 +2014,12 @@ private fun MethodChoiceCard(
         badge = "CHOOSE",
         badgeColor = Sky,
     ) {
+        PlainEnglish(
+            "A method is the exploit we use, different phones need different " +
+                "ones. VERIFIED HERE means it worked on this exact phone before. " +
+                "EXPERIMENTAL means the recipe exists but nobody has confirmed it " +
+                "on hardware yet."
+        )
         methods.forEach { spec ->
             val active = spec.id == selected
             val verifiedHere = verifiedFor(spec.id)
@@ -2198,7 +2256,7 @@ private fun WelcomeCard(
             title = "Your phone might work"
             body = "We found ${match.candidates.size} candidate profiles for build " +
                 "$deviceKernel but could not pick one automatically. Pick one on the " +
-                "Details tab. Untested on hardware."
+                "Community tab. Untested on hardware."
         }
         else -> {
             title = "We do not have a profile for your phone yet"
@@ -2247,6 +2305,11 @@ private fun WorksOnCard(
         badge = "${phones.size} PHONE" + if (phones.size == 1) "" else "S",
         badgeColor = Mint,
     ) {
+        PlainEnglish(
+            "VERIFIED means someone ran WeBack on real hardware and root worked. " +
+                "If your phone is not here it may still work; it just has not " +
+                "been proven yet."
+        )
         if (phones.isEmpty()) {
             Text(
                 "No verified phones yet. Run ROOT on yours and share the result to " +
@@ -2503,6 +2566,56 @@ private fun MethodSelectorChip(
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
     )
+}
+
+@Composable
+private fun PlainEnglish(text: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color(0x14FF7B33), RoundedCornerShape(12.dp))
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            "IN PLAIN ENGLISH",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Text(
+            text,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+@Composable
+private fun TechDetails(content: @Composable () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { open = !open }
+                .padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                if (open) "[-] Hide technical details" else "[+] Show technical details",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        AnimatedVisibility(visible = open) {
+            Column(
+                modifier = Modifier.padding(top = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) { content() }
+        }
+    }
 }
 
 @Composable
