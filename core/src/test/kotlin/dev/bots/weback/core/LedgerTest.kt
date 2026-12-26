@@ -37,4 +37,25 @@ class LedgerTest {
         assertEquals(listOf(entry), store.load())
         file.delete()
     }
+
+    @Test
+    fun mergeKeepsDistinctEntries() {
+        val other = entry.copy(model = "SM-A556E", method = "98260")
+        val merged = LedgerMerger.merge(listOf(entry), listOf(other))
+        assertEquals(setOf(entry, other), merged.toSet())
+    }
+
+    @Test
+    fun mergeLaterListWinsOnIdentity() {
+        val promoted = entry.copy(verified = true, note = "promoted")
+        val merged = LedgerMerger.merge(listOf(entry), listOf(promoted))
+        assertEquals(listOf(promoted), merged)
+    }
+
+    @Test
+    fun mergeIgnoresDifferentOutcome() {
+        val parked = entry.copy(outcome = "parked")
+        val merged = LedgerMerger.merge(listOf(parked), listOf(entry))
+        assertEquals(setOf(parked, entry), merged.toSet())
+    }
 }

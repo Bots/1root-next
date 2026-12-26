@@ -9,8 +9,10 @@ method registry, a test ledger, and a verified-claims policy.
 WeBack is device agnostic: devices, builds, exploits, and methods are data (profiles and
 methods JSON), not hardcoded in the app.
 
-Current verified example: SM-S948U (S948USQS7BZL5, method 99491). Other Android devices
-and methods are experimental and tracked in the test ledger; see [`docs/SCOPE.md`](docs/SCOPE.md).
+Device support: 43 profiles covering 30 models. 16 profiles are verified on hardware
+(9 models on CVE-2026-98260, 4 models on CVE-2026-99491); the rest are derived and
+untested until someone runs them. See "Device support status" below and
+[`docs/SCOPE.md`](docs/SCOPE.md).
 Gradle 9.7.1 / AGP 9.3.2 / Kotlin 2.4.10. Pure JVM core (catalog, protocol, run policy,
 precheck, journal), reusable framework module, Shizuku transport, manager detection,
 device snapshot, and a Compose Material3 app. The full analysis and plan live in
@@ -100,6 +102,32 @@ Current registered methods:
 Both paths need an installed KernelSU-family manager (KernelSU, OneSU, or a fork) and a
 shell uid 2000 process (Shizuku on an unrooted device). Root is not persistent across
 reboot. One victim per boot.
+
+## Device support status
+
+Status comes from the test ledger: a profile is "verified" only after a run on real
+hardware produced root and the entry was promoted. Everything else is "untested": the
+profile and symbol table exist (derived from the device's kernel), but nobody has
+confirmed a root on that hardware yet.
+
+Verified on hardware (16 profiles):
+
+- **CVE-2026-98260** (9 models): SM-A556E (A55), SM-A566B (A56), SM-S741U (S24 FE),
+  SM-S942B, SM-S942U/S942U1 (S26), SM-S947U/S947U1 (S26+), SM-S948B, SM-S948N,
+  SM-S948U/S948U1 (S26 Ultra).
+- **CVE-2026-99491** (4 models): SM-F976B (Z Fold), SM-S926B (S24+), SM-S948B,
+  SM-S948U/S948U1 (S26 Ultra).
+
+Untested (profiles exist, no hardware confirmation yet): S23, S24, S24 Ultra, S25 Ultra,
+S25+, S26 (some builds), S26+ (some builds), S26 Ultra (some builds), Z Fold (other
+builds), A16, A24, A36, Tab A11+, Tab S10 Ultra. If your device is listed here, the run
+is experimental: it may work, park a zombie, or panic. One victim per boot.
+
+Tested and working on your device but untested on yours? That is the normal state for
+every new profile: the catalog says "this build should be rootable", and only the ledger
+says "someone rooted this exact model and kernel build". Both views are in the app: the
+profile picker shows a verified badge per profile, and the ledger card lists every
+recorded run.
 
 ## Current ideas
 
