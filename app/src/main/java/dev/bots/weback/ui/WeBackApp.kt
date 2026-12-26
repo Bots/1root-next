@@ -30,6 +30,17 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -46,7 +57,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -94,30 +107,30 @@ import dev.bots.weback.transport.ShizukuTransport
 import rikka.shizuku.Shizuku
 
 private val DarkScheme = darkColorScheme(
-    primary = Color(0xFF7CFFB2),
-    onPrimary = Color(0xFF04130A),
-    background = Color(0xFF070B10),
-    surface = Color(0xFF10161F),
-    surfaceVariant = Color(0xFF172230),
-    onSurface = Color(0xFFEAF2F8),
-    onSurfaceVariant = Color(0xFF8FA3B8),
-    error = Color(0xFFFF7A7A),
+    primary = Color(0xFFFF7B33),
+    onPrimary = Color(0xFF1A0D02),
+    background = Color(0xFF0D0805),
+    surface = Color(0xFF1A1109),
+    surfaceVariant = Color(0xFF26190F),
+    onSurface = Color(0xFFF7EFE6),
+    onSurfaceVariant = Color(0xFFB8A18C),
+    error = Color(0xFFFF6B5E),
 )
 
 private val LightScheme = lightColorScheme(
-    primary = Color(0xFF1F6F4A),
+    primary = Color(0xFFD95A10),
     onPrimary = Color(0xFFFFFFFF),
-    background = Color(0xFFF4F7F5),
+    background = Color(0xFFFAF5EF),
     surface = Color(0xFFFFFFFF),
-    surfaceVariant = Color(0xFFE7EEE9),
-    onSurface = Color(0xFF0B1B12),
-    onSurfaceVariant = Color(0xFF4B5F55),
+    surfaceVariant = Color(0xFFF5E9DC),
+    onSurface = Color(0xFF241608),
+    onSurfaceVariant = Color(0xFF7A6550),
 )
 
-private val Amber = Color(0xFFF5B74A)
-private val Mint = Color(0xFF7CFFB2)
-private val Sky = Color(0xFF8AB4F8)
-private val Red = Color(0xFFFF7A7A)
+private val Amber = Color(0xFFFFB84A)
+private val Mint = Color(0xFFFF7B33)
+private val Sky = Color(0xFFFFC857)
+private val Red = Color(0xFFFF6B5E)
 
 @Composable
 fun WeBackTheme(content: @Composable () -> Unit) {
@@ -448,7 +461,7 @@ fun WeBackApp() {
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color(0xFF070B10), Color(0xFF0B1622))
+                        listOf(Color(0xFF150C05), Color(0xFF241407))
                     )
                 )
                 .padding(padding)
@@ -466,18 +479,27 @@ fun WeBackApp() {
                     Tab(
                         selected = tabIndex == 1,
                         onClick = { tabIndex = 1 },
-                        text = { Text("Details") },
+                        text = { Text("Community") },
                     )
                 }
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 18.dp, vertical = 14.dp)
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        if (tabIndex == 0) {
-                            if (!welcomeSeen) {
+                Crossfade(
+                    targetState = tabIndex,
+                    label = "tabs",
+                    modifier = Modifier.weight(1f),
+                ) { tab ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 18.dp, vertical = 14.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            if (tab == 0) {
+                            AnimatedVisibility(
+                                visible = !welcomeSeen,
+                                enter = fadeIn() + expandVertically(),
+                                exit = fadeOut() + shrinkVertically(),
+                            ) {
                                 WelcomeCard(
                                     deviceModel = device.model,
                                     deviceKernel = device.kernelRelease,
@@ -626,6 +648,7 @@ fun WeBackApp() {
                         Spacer(Modifier.height(10.dp))
                     }
                 }
+            }
             }
             if (showRunConfirm) {
                 RunConfirmDialog(
@@ -856,7 +879,7 @@ private fun SplashScreen(onContinue: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .background(
-                Brush.verticalGradient(listOf(Color(0xFF0B1622), Color(0xFF070B10)))
+                Brush.verticalGradient(listOf(Color(0xFF241407), Color(0xFF150C05)))
             )
             .padding(28.dp),
         contentAlignment = Alignment.Center,
@@ -1109,7 +1132,7 @@ internal fun PrimaryActionCard(
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Amber,
-                    contentColor = Color(0xFF04130A),
+                    contentColor = Color(0xFF1A0D02),
                 ),
             ) {
                 Text("Reboot phone", fontWeight = FontWeight.Bold, fontSize = 16.sp)
@@ -1144,29 +1167,57 @@ internal fun PrimaryActionCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = Amber,
             )
-            rootLive -> Text(
-                "ROOT LIVE",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = Mint,
-            )
-            else -> Button(
-                enabled = canRun && !running,
-                modifier = Modifier.fillMaxWidth().height(64.dp),
-                shape = RoundedCornerShape(18.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (verified) Mint else Amber,
-                    contentColor = Color(0xFF04130A),
-                ),
-                onClick = onRoot,
-            ) {
-                Text(
-                    if (running) "Running..."
-                    else if (verified) "ROOT NOW"
-                    else "TEST ROOT NOW",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 17.sp,
+            rootLive -> {
+                val blink = rememberInfiniteTransition(label = "liveBlink")
+                val liveAlpha by blink.animateFloat(
+                    initialValue = 1f,
+                    targetValue = 0.35f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(700),
+                        repeatMode = RepeatMode.Reverse,
+                    ),
+                    label = "liveBlinkAlpha",
                 )
+                Text(
+                    "ROOT LIVE",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Mint,
+                    modifier = Modifier.alpha(liveAlpha),
+                )
+            }
+            else -> {
+                val pulse = rememberInfiniteTransition(label = "rootPulse")
+                val scale by pulse.animateFloat(
+                    initialValue = 1f,
+                    targetValue = if (canRun && !running) 1.025f else 1f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(900),
+                        repeatMode = RepeatMode.Reverse,
+                    ),
+                    label = "rootPulseScale",
+                )
+                Button(
+                    enabled = canRun && !running,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(64.dp)
+                        .scale(scale),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (verified) Mint else Amber,
+                        contentColor = Color(0xFF1A0D02),
+                    ),
+                    onClick = onRoot,
+                ) {
+                    Text(
+                        if (running) "Running..."
+                        else if (verified) "ROOT NOW"
+                        else "TEST ROOT NOW",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp,
+                    )
+                }
             }
         }
     }
@@ -1301,7 +1352,7 @@ internal fun ResultCard(
                 enabled = !rootChecking,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = verifyContainer,
-                    contentColor = Color(0xFF04130A),
+                    contentColor = Color(0xFF1A0D02),
                 ),
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(12.dp),
@@ -1921,7 +1972,7 @@ private fun MethodChoiceCard(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
                     .background(
-                        if (active) Color(0x147CFFB2) else MaterialTheme.colorScheme.surfaceVariant,
+                        if (active) Color(0x14FF7B33) else MaterialTheme.colorScheme.surfaceVariant,
                         RoundedCornerShape(12.dp),
                     )
                     .border(
@@ -2220,7 +2271,7 @@ private fun WorksOnCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(
-                            if (thisPhone) Color(0x147CFFB2)
+                            if (thisPhone) Color(0x14FF7B33)
                             else MaterialTheme.colorScheme.surfaceVariant,
                             RoundedCornerShape(14.dp),
                         )
@@ -2420,7 +2471,7 @@ private fun InfoLine(label: String, value: String, mono: Boolean = false) {
 private fun MethodChip(label: String, active: Boolean) {
     Text(
         label,
-        color = if (active) Color(0xFF04130A) else MaterialTheme.colorScheme.onSurfaceVariant,
+        color = if (active) Color(0xFF1A0D02) else MaterialTheme.colorScheme.onSurfaceVariant,
         fontSize = 12.sp,
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier
@@ -2441,7 +2492,7 @@ private fun MethodSelectorChip(
 ) {
     Text(
         label,
-        color = if (active) Color(0xFF04130A) else MaterialTheme.colorScheme.onSurfaceVariant,
+        color = if (active) Color(0xFF1A0D02) else MaterialTheme.colorScheme.onSurfaceVariant,
         fontSize = 12.sp,
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier
@@ -2458,7 +2509,7 @@ private fun MethodSelectorChip(
 internal fun StatusPill(text: String, color: Color) {
     Text(
         text,
-        color = Color(0xFF04130A),
+        color = Color(0xFF1A0D02),
         fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier
