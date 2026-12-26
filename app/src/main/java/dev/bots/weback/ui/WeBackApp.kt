@@ -62,7 +62,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.File
 import dev.bots.weback.R
+import dev.bots.weback.core.LedgerCodec
 import dev.bots.weback.core.LedgerEntry
+import dev.bots.weback.core.LedgerMerger
 import dev.bots.weback.core.MatchResult
 import dev.bots.weback.core.PixelGuidance
 import dev.bots.weback.core.PixelSupport
@@ -141,18 +143,24 @@ fun WeBackApp() {
     var catalog by remember { mutableStateOf(loadBundledProfiles(context)) }
     var methodCatalog by remember { mutableStateOf(loadBundledMethods(context)) }
     var dataSource by remember { mutableStateOf("bundled") }
+    var remoteLedgerEntries by remember { mutableStateOf<List<LedgerEntry>>(emptyList()) }
     LaunchedEffect(Unit) {
         Thread {
             val remoteMethods = RemoteData.fetch(GitHubSource.rawUrl("methods.json"))
                 ?.let(MethodCatalogCodec::decode)
             val remoteProfiles = RemoteData.fetch(GitHubSource.rawUrl("profiles.json"))
                 ?.let(ProfileCatalogCodec::decode)
+            val remoteLedger = RemoteData.fetch(GitHubSource.rawUrl("ledger.json"))
+                ?.let(LedgerCodec::decode)?.entries
             if (remoteMethods != null) {
                 methodCatalog = remoteMethods
                 dataSource = "github:${GitHubSource.DEFAULT_REPO}"
             }
             if (remoteProfiles != null) {
                 catalog = remoteProfiles
+            }
+            if (remoteLedger != null) {
+                remoteLedgerEntries = remoteLedger
             }
         }.start()
     }
@@ -186,12 +194,22 @@ fun WeBackApp() {
     val profileId = (effectiveMatch as? MatchResult.Match)?.profile?.id
     val ledger = remember { Ledger(context) }
     var ledgerEntries by remember { mutableStateOf(ledger.load()) }
-    val verifiedHere = ledgerEntries.any {
+    val allLedgerEntries = remember(ledgerEntries, remoteLedgerEntries) {
+        LedgerMerger.merge(ledgerEntries, remoteLedgerEntries)
+    }
+    val verifiedHere = allLedgerEntries.any {
         it.verified && it.model == device.model && it.kernelRelease == device.kernelRelease
     }
-    val verifiedForMethod = ledgerEntries.any {
-        it.verified && it.model == device.model && it.kernelRelease == device.kernelRelease &&
+    val verifiedForMethod = allLedgerEntries.any {
+        it.verified && it.model == device.model &&
+            it.kernelRelease == device.kernelRelease &&
             it.method == selectedMethod
+    }
+    val verifiedPhones = remember(allLedgerEntries) {
+        allLedgerEntries
+            .filter { it.verified }
+            .sortedBy { it.model }
+            .distinctBy { "${it.model}|${it.kernelRelease}|${it.method}" }
     }
     val managers = remember { ManagerDetector.installed(context) }
     var shizukuState by remember {
@@ -572,10 +590,18 @@ fun WeBackApp() {
                                 onShareLog = { shareLog(context, rootLog) },
                                 onOpenLog = { showLogDialog = true },
                             )
+                            WorksOnCard(
+                                phones = verifiedPhones,
+                                methodCatalog = methodCatalog,
+                            )
                             LedgerCard(
-                                entries = ledgerEntries,
+                                entries = allLedgerEntries,
                                 verifiedHere = verifiedHere,
-                                onShare = { shareLedger(context, ledgerEntries) },
+                                onShare = { shareLedger(context, allLedgerEntries) },
+                                latestLocal = ledger.latestLocal(),
+                                onShareResult = {
+                                    shareResult(context, ledger.latestLocal(), device, methodCatalog)
+                                },
                             )
                             DeviceCard(device)
                             ProfileCard(effectiveMatch, verifiedHere, onPick = { showPicker = true })
@@ -2029,6 +2055,8 @@ private fun LedgerCard(
     entries: List<LedgerEntry>,
     verifiedHere: Boolean,
     onShare: () -> Unit,
+    latestLocal: LedgerEntry? = null,
+    onShareResult: () -> Unit = {},
 ) {
     SectionCard(
         "Ledger",
@@ -2045,12 +2073,91 @@ private fun LedgerCard(
         entries
             .sortedWith(compareByDescending<LedgerEntry> { it.verified }.thenByDescending { it.timestamp })
             .forEach { LedgerEntryCard(it) }
-        Button(
-            onClick = onShare,
-            shape = RoundedCornerShape(12.dp),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("Share ledger")
+            if (latestLocal != null) {
+                Button(
+                    onClick = onShareResult,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text("Share result")
+                }
+            }
+            Button(
+                onClick = onShare,
+                shape = RoundedCornerShape(12.dp),
+                modifier = if (latestLocal != null) Modifier.weight(1f) else Modifier,
+            ) {
+                Text("Share ledger")
+            }
         }
+    }
+}
+
+@Composable
+private fun WorksOnCard(
+    phones: List<LedgerEntry>,
+    methodCatalog: MethodCatalog,
+) {
+    SectionCard(
+        "Works on",
+        subtitle = "Phones with a verified root, synced from the community ledger",
+        badge = "${phones.size} PHONE" + if (phones.size == 1) "" else "S",
+        badgeColor = Mint,
+    ) {
+        if (phones.isEmpty()) {
+            Text(
+                "No verified phones yet. Run ROOT on yours and share the result to " +
+                    "put the first phone on the list.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            phones.forEach { entry ->
+                val spec = methodCatalog.methods.firstOrNull { it.id == entry.method }
+                val methodLine = spec?.let { listOfNotNull(it.label, it.cve).joinToString(" ") }
+                    ?: entry.method
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            MaterialTheme.colorScheme.surfaceVariant,
+                            RoundedCornerShape(14.dp),
+                        )
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            entry.model,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            entry.kernelRelease,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            methodLine,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    StatusPill("VERIFIED", Mint)
+                }
+            }
+        }
+        Text(
+            "Rooted a phone that is not on the list? Share the result; once the entry " +
+                "lands in the community ledger it shows up here for everyone.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -2275,6 +2382,42 @@ private fun shareLog(context: Context, log: String) {
         putExtra(Intent.EXTRA_TEXT, log)
     }
     context.startActivity(Intent.createChooser(intent, "Share log"))
+}
+
+/**
+ * Pre-formats this device's latest local run for posting (issue, PR, XDA). The pasted
+ * block is what a maintainer needs to promote the entry into the shared ledger.
+ */
+private fun shareResult(
+    context: Context,
+    entry: LedgerEntry?,
+    device: DeviceSnapshot,
+    methodCatalog: MethodCatalog,
+) {
+    val local = entry ?: return
+    val spec = methodCatalog.methods.firstOrNull { it.id == local.method }
+    val methodLine = if (spec == null) {
+        local.method
+    } else {
+        listOfNotNull(spec.label, spec.cve).joinToString(" ")
+    }
+    val text = buildString {
+        appendLine("WeBack root report")
+        appendLine("Model: ${device.model} (${device.device})")
+        appendLine("Android: ${device.android} (SDK ${device.sdk})")
+        appendLine("Kernel: ${device.kernelRelease}")
+        appendLine("Fingerprint: ${device.fingerprint}")
+        appendLine("Profile: ${local.profileId ?: "none"}")
+        appendLine("Method: $methodLine")
+        appendLine("Outcome: ${local.outcome}${if (local.verified) " (verified)" else ""}")
+        local.note?.takeIf { it.isNotBlank() }?.let { appendLine("Note: $it") }
+        appendLine("Timestamp: ${local.timestamp}")
+    }
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+    context.startActivity(Intent.createChooser(intent, "Share result"))
 }
 
 private fun shareLedger(context: Context, entries: List<LedgerEntry>) {

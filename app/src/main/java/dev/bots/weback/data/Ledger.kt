@@ -17,5 +17,10 @@ class Ledger(private val context: Context) {
 
     fun load(): List<LedgerEntry> = seed() + store.load()
 
+    /** Local records only (this device's own runs), newest last. */
+    fun localEntries(): List<LedgerEntry> = store.load()
+
+    fun latestLocal(): LedgerEntry? = localEntries().lastOrNull()
+
     fun record(entry: LedgerEntry) = store.append(entry)
 }

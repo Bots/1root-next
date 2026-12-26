@@ -35,6 +35,28 @@ object LedgerCodec {
         json.encodeToString(Ledger.serializer(), ledger)
 }
 
+/**
+ * Merges ledger views (bundled seed, local records, remote catalog) into one display
+ * list. Later lists win on identity conflicts, so a promoted remote entry replaces the
+ * local unverified record of the same run.
+ */
+object LedgerMerger {
+
+    fun merge(vararg lists: List<LedgerEntry>): List<LedgerEntry> {
+        val seen = LinkedHashMap<String, LedgerEntry>()
+        for (list in lists) {
+            for (entry in list) {
+                seen[identityKey(entry)] = entry
+            }
+        }
+        return seen.values.toList()
+    }
+
+    fun identityKey(entry: LedgerEntry): String =
+        "${entry.model}|${entry.kernelRelease}|${entry.profileId.orEmpty()}|" +
+            "${entry.method}|${entry.outcome}"
+}
+
 class LedgerStore(private val file: File) {
 
     fun load(): List<LedgerEntry> =
